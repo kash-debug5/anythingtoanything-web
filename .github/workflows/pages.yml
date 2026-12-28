@@ -31,10 +31,10 @@ jobs:
         with:
           path: dist
 
-  # Runs only once Pages is turned on in the repository's settings.
+  # Needs Settings, Pages, Source: GitHub Actions. Fails with a clear message if that is off.
   publish:
     needs: build
-    if: github.event.repository.has_pages
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write

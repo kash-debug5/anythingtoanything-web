@@ -47,8 +47,8 @@ SITE_URL=https://example.com/ npm run build
 
 ## Publish it
 
-`.github/workflows/pages.yml` tests and builds every push to `main`. Once GitHub Pages is turned on
-(Settings, Pages, Source: GitHub Actions), it also publishes the site. To publish without a new push,
+`.github/workflows/pages.yml` tests, builds and publishes every push to `main`. GitHub Pages must be
+turned on first (Settings, Pages, Source: GitHub Actions), or the publish step fails. To publish without a new push,
 open the Actions tab, choose "Test and publish" and select "Run workflow".
 
 If you use your own domain, add a repository variable named `SITE_URL` with its address.
