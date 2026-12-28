@@ -1,0 +1,57 @@
+:root {
+  color-scheme: light;
+
+  /* Ground and ink */
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --line: #dcdee6;
+  --ink: #15173a;
+  --ink-2: #4b4e70;
+  --pen: #2233e6;
+  --pen-deep: #1622ad;
+  --pen-soft: #e6e9ff;
+  --bad: #b3202c;
+  --bad-soft: #ffe5e4;
+
+  /* Paper stocks */
+  --pink: #ffb0c4;
+  --sky: #9fd0ff;
+  --mint: #93e0b5;
+  --tangerine: #ffab7a;
+  --canary: #ffdb57;
+  --lilac: #cdbcff;
+  --aqua: #8fdde0;
+  --buff: #e8d6ab;
+  --white: #ffffff;
+
+  --display: 'Anybody Variable', 'Arial Black', sans-serif;
+  --text: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+
+  --r-card: 16px;
+  --r-btn: 12px;
+  --r-ctl: 8px;
+
+  --header: 64px;
+  --gutter: 32px;
+  --lift: 0 1px 2px rgb(21 23 58 / 0.08), 0 8px 24px rgb(21 23 58 / 0.1);
+  --float: 0 2px 6px rgb(21 23 58 / 0.1), 0 20px 56px rgb(21 23 58 / 0.2);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --gutter: 16px;
+    --s8: 48px;
+    --s9: 64px;
+  }
+}
