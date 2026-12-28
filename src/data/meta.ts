@@ -4,7 +4,7 @@ import { toolById, tools } from './tools'
 export interface Meta {
   title: string
   description: string
-  /** Kept out of search engines: personal pages, and pages that still hold placeholder text. */
+  /** Kept out of search engines: personal pages, and tools that make no real result. */
   hidden?: boolean
 }
 
@@ -16,9 +16,9 @@ const fixed: Record<string, Meta> = {
   help: { title: 'Questions and answers | ATA', description: 'Where your files go, size limits, using ATA offline, and why converted files can look different.' },
   security: { title: 'How your files are handled | ATA', description: 'ATA opens, changes and saves your files inside your own browser tab. See what is kept, what is not, and how to check it yourself.' },
   about: { title: 'About ATA: Anything to Anything', description: 'ATA is a set of small tools for everyday paperwork: joining, splitting, shrinking, converting, marking up and signing files.' },
-  pricing: { title: 'Pricing | ATA', description: 'Every tool in ATA is free today.', hidden: true },
-  privacy: { title: 'Privacy | ATA', description: 'What ATA keeps in your browser, and what it never sends.', hidden: true },
-  terms: { title: 'Terms | ATA', description: 'Terms for using ATA.', hidden: true },
+  pricing: { title: 'Pricing: free | ATA', description: 'Every tool in ATA is free. There are no paid plans, no trial, no account and no watermark on your files.' },
+  privacy: { title: 'Privacy | ATA', description: 'Your files stay on your device. See what your browser remembers, how to delete it, and what the web host can see.' },
+  terms: { title: 'Terms | ATA', description: 'What you can expect from ATA, and what to check before you rely on a file it made.' },
   me: { title: 'My ATA', description: 'Your name, workflows and recent jobs, kept in this browser only.', hidden: true },
 }
 

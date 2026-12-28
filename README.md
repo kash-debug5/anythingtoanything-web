@@ -63,8 +63,9 @@ If you use your own domain, add a repository variable named `SITE_URL` with its 
 - **OCR** reads English only.
 - **PDF to PDF/A** adds the archive metadata and colour profile. Check the file with a validator
   such as veraPDF if you must prove conformance.
-- **Prices, plans, privacy and terms are placeholders** in `src/data/content.ts`. Those pages are kept
-  out of search engines. When you replace the text, remove `hidden` for them in `src/data/meta.ts`.
+- **The terms are plain-language notes**, not reviewed by a lawyer. They are in `src/data/content.ts`.
+- **The privacy page describes this code on GitHub Pages.** If you add analytics, an outside service or
+  another host, change it in the same commit.
 
 ## Where things are
 

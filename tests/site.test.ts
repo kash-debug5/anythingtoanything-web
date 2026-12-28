@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { articles } from '../src/data/content'
+import { articles, pricing } from '../src/data/content'
 import { guides } from '../src/data/guides'
 import { factsFor, metaFor, pageRoutes } from '../src/data/meta'
 import { toolById, tools } from '../src/data/tools'
@@ -32,9 +32,19 @@ describe('pages', () => {
     expect(new Set(titles).size).toBe(titles.length)
     for (const r of pageRoutes) expect(metaFor(r).description.length, r).toBeLessThanOrEqual(200)
   })
-  it('covers every article, and hides pages that hold placeholder text or no real result', () => {
+  it('covers every article, and hides personal pages and tools with no real result', () => {
     for (const id of Object.keys(articles)) expect(pageRoutes).toContain(id)
-    for (const r of ['pricing', 'privacy', 'terms', 'me', 'translate-pdf', 'nope']) expect(metaFor(r).hidden, r).toBe(true)
+    for (const r of ['me', 'translate-pdf', 'nope']) expect(metaFor(r).hidden, r).toBe(true)
+  })
+  it('has finished text with working links on the information pages', () => {
+    const all = [...Object.values(articles).flatMap((a) => a.parts), ...pricing.questions].map(([, text]) => text).join('\n')
+    expect(all).not.toMatch(/placeholder|replace (it|this)|lorem/i)
+    const links = [...all.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1])
+    expect(links.length).toBeGreaterThan(5)
+    for (const to of links) if (!to.startsWith('https://')) expect(pageRoutes).toContain(to)
+  })
+  it('never saves a password: no tool that asks for one can be part of a workflow', () => {
+    for (const t of tools) if (t.chain) expect((t.fields ?? []).some((f) => f.type === 'password'), t.id).toBe(false)
   })
   it('tells search engines only what the page shows', () => {
     const facts = JSON.stringify(factsFor('merge-pdf', 'https://example.com/merge-pdf/'))

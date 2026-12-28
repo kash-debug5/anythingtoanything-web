@@ -10,7 +10,9 @@
 | Result | Large download button, then tools that can take the result on |
 | `/workflows/`, `/run/?flow=` | Build a chain of tools, and run one |
 | `/help/`, `/security/`, `/about/` | Answers, file handling, background |
-| `/pricing/`, `/privacy/`, `/terms/`, `/me/` | Placeholder or personal pages, kept out of search engines |
+| `/pricing/` | One price, free, shown as a till receipt |
+| `/privacy/`, `/terms/` | Plain-language pages with the date they last changed |
+| `/me/` | Personal page, kept out of search engines |
 
 The header holds Merge, Split, Compress, a Convert menu, an All tools menu, the finder (`/`) and My ATA.
 

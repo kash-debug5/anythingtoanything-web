@@ -1,9 +1,9 @@
-import { Check, Trash2, Workflow } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { Trash2, Workflow } from 'lucide-react'
 import { Link } from '../components/Link'
+import { Prose } from '../components/Prose'
 import { ToolIcon } from '../components/ToolIcon'
 import { stockStyle } from '../components/ToolCard'
-import { articles, plans, questions } from '../data/content'
+import { articles, pricing, questions } from '../data/content'
 import { toolById } from '../data/tools'
 import { bytes, count } from '../lib/format'
 import { history, profile, workflows } from '../lib/store'
@@ -15,7 +15,7 @@ const banner = (title: string, stock: string) => (
 )
 
 export function Article({ id }: { id: string }) {
-  const { title, stock, parts } = articles[id]
+  const { title, stock, updated, parts } = articles[id]
   return (
     <>
       {banner(title, stock)}
@@ -23,9 +23,12 @@ export function Article({ id }: { id: string }) {
         {parts.map(([heading, text]) => (
           <section key={heading}>
             <h2>{heading}</h2>
-            <p>{text}</p>
+            <p>
+              <Prose text={text} />
+            </p>
           </section>
         ))}
+        {updated && <p className="muted">Last updated {updated}</p>}
       </div>
     </>
   )
@@ -50,33 +53,39 @@ export function Help() {
 export function Pricing() {
   return (
     <>
-      {banner('Pricing', 'var(--pink)')}
-      <div className="wrap page">
-        <p className="lead">Everything in ATA is free today. Plus and Team are placeholder plans that show where paid tiers would go. They cannot be bought.</p>
-        <ul className="plans">
-          {plans.map((p) => (
-            <li key={p.name} style={{ '--stock': p.stock } as CSSProperties}>
-              <h2>{p.name}</h2>
-              <p>
-                <b className="display">{p.price}</b> {p.per}
-              </p>
-              <ul>
-                {p.points.map((t) => (
-                  <li key={t}>
-                    <Check size={18} aria-hidden="true" /> {t}
-                  </li>
-                ))}
-              </ul>
-              {p.action ? (
-                <Link to={p.to} className="btn btn-main">
-                  {p.action}
-                </Link>
-              ) : (
-                <span className="plan-off">Example only</span>
-              )}
-            </li>
-          ))}
-        </ul>
+      {banner('Free', 'var(--pink)')}
+      <div className="wrap price">
+        <div className="price-say">
+          <p className="lead">{pricing.lead}</p>
+          <Link to="home" className="btn btn-main btn-big">
+            Choose a tool
+          </Link>
+          <dl>
+            {pricing.questions.map(([q, a]) => (
+              <div key={q}>
+                <dt>{q}</dt>
+                <dd>
+                  <Prose text={a} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <section className="receipt" aria-labelledby="receipt">
+          <h2 id="receipt" className="display">Your receipt</h2>
+          <dl>
+            {pricing.receipt.map(([what, cost]) => (
+              <div key={what}>
+                <dt>{what}</dt>
+                <dd>{cost}</dd>
+              </div>
+            ))}
+            <div className="receipt-total">
+              <dt>Total</dt>
+              <dd className="display">$0</dd>
+            </div>
+          </dl>
+        </section>
       </div>
     </>
   )

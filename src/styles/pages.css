@@ -67,45 +67,80 @@
   padding: 0 22px 22px;
 }
 
-.plans {
+.price {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s3);
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: var(--s8);
+  align-items: start;
+  padding-block: var(--s7) var(--s9);
 }
-.plans > li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-  padding: var(--s5);
-  border-radius: 20px;
-  background: var(--stock);
+.price-say .lead {
+  margin: 0 0 var(--s5);
+  max-width: 28ch;
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--ink);
+  text-wrap: balance;
 }
-.plans h2 {
-  font-size: 24px;
-}
-.plans b {
-  font-size: 64px;
-}
-.plans ul li {
-  display: flex;
-  gap: 10px;
-  padding: 5px 0;
-}
-.plans svg {
-  flex: none;
-  margin-top: 3px;
-}
-.plans .btn,
-.plan-off {
-  margin-top: auto;
-}
-.plan-off {
+.price-say dl {
+  margin: var(--s7) 0 0;
   display: grid;
-  place-items: center;
-  min-height: 44px;
+  gap: var(--s5);
+}
+.price-say dt {
+  font-size: 19px;
   font-weight: 650;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+}
+.price-say dd {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  font-size: 17px;
+}
+
+/* A till receipt: torn edge below, tucked under the banner above. */
+.receipt {
+  --tooth: 14px;
+  position: relative;
+  margin-top: calc(var(--s7) * -1 - 56px);
+  padding: 72px var(--s5) calc(var(--s6) + var(--tooth));
+  background: var(--surface);
+  color: var(--ink);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(var(--tooth) * 2) 51% repeat-x, linear-gradient(#000 0 0) top / 100% 50% no-repeat;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(var(--tooth) * 2) 51% repeat-x, linear-gradient(#000 0 0) top / 100% 50% no-repeat;
+}
+.receipt h2 {
+  font-size: 30px;
+}
+.receipt dl {
+  margin: var(--s5) 0 0;
+}
+.receipt dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s4);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 18px;
+}
+.receipt dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.receipt dl > .receipt-total {
+  align-items: center;
+  margin-top: 0;
+  padding-top: var(--s4);
+  border-top: 4px solid var(--ink);
+  font-weight: 650;
+}
+.receipt-total dd {
+  font-size: 96px;
+  line-height: 1;
+  color: var(--pen);
 }
 
 .me {
@@ -263,7 +298,12 @@
   gap: 8px;
 }
 @media (max-width: 860px) {
-  .plans,
+  .receipt {
+    order: -1;
+    margin-top: calc(var(--s7) * -1);
+    padding-top: var(--s5);
+  }
+  .price,
   .me,
   .article section {
     grid-template-columns: 1fr;
