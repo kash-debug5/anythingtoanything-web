@@ -3,6 +3,7 @@ import type { Engine, Options, Output, Progress } from '../../types'
 import { stem } from '../format'
 import { openBytes, renderPage, toBlob } from '../pdfjs'
 import { breathe, savePdf, toCanvas } from './core'
+import { keepColours } from './icc'
 
 export const paper: Record<string, [number, number]> = { a4: [595.28, 841.89], letter: [612, 792], legal: [612, 1008] }
 
@@ -77,6 +78,7 @@ async function placeImage(doc: PDFDocument, bytes: Uint8Array<ArrayBuffer>, turn
   let angle = (((turnBy + (isJpg(bytes) ? (upright[heldAs(bytes)] ?? 0) : 0)) % 360) + 360) % 360
   let image: PDFImage | null = null
   if (filter === 'photo') image = await (isJpg(bytes) ? doc.embedJpg(bytes) : doc.embedPng(bytes)).catch(() => null)
+  if (image) await keepColours(doc, image, bytes)
   if (!image) {
     const canvas = await toCanvas(new Blob([bytes]), turnBy, filter === 'photo' ? 8000 : 2600)
     if (filter !== 'photo') clean(canvas, filter)

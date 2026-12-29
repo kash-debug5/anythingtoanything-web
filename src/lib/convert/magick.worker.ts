@@ -29,7 +29,7 @@ const noAlpha = /^(jpg|bmp|ppm|pcx|hdr)$/
 const moving = /^(gif|webp|apng)$/
 const paged = /^(tiff|pdf)$/
 /** Formats that carry a colour profile, so wide colours survive. */
-const profiled = /^(jpg|png|apng|webp|tiff|avif|jxl|psd|jp2|pdf)$/
+const profiled = /^(jpg|png|apng|webp|tiff|avif|jxl|psd|pdf)$/
 
 let print: ArrayBuffer
 

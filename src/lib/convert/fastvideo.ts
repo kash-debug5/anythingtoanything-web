@@ -33,10 +33,14 @@ export async function fastVideo(file: File, to: string, { level, height, facts }
     const codec = await m.getFirstEncodableVideoCodec(codecs, { width: even(w), height: even(h), bitrate: rate })
     if (!codec) return null
     const sound = to === 'webm' ? 'opus' : 'aac'
-    if (audio && !(await m.canEncodeAudio(sound))) {
+    const loud = level === 'best' ? 256_000 : level === 'good' ? 192_000 : 128_000
+    // Surround sound stays surround. Where the browser cannot write that, FFmpeg does the job.
+    const holds = () => m.canEncodeAudio(sound, { numberOfChannels: facts.audio?.channels || 2, bitrate: loud })
+    if (audio && !(await holds())) {
       if (sound === 'opus') return null
       const { registerAacEncoder } = await import('@mediabunny/aac-encoder')
       registerAacEncoder()
+      if (!(await holds())) return null
     }
     const target = new m.BufferTarget()
     const format = to === 'webm' || to === 'mkv' ? new m[kinds[to] as 'WebMOutputFormat']() : new m[kinds[to] as 'Mp4OutputFormat']({ fastStart: 'in-memory' })
@@ -46,7 +50,7 @@ export async function fastVideo(file: File, to: string, { level, height, facts }
       output,
       tracks: 'primary',
       video: { codec, bitrate: rate, forceTranscode: true, ...(height ? { width: even(w), height: even(h), fit: 'fill' as const } : {}), hardwareAcceleration: 'no-preference' },
-      audio: { codec: sound, bitrate: level === 'best' ? 256_000 : level === 'good' ? 192_000 : 128_000 },
+      audio: { codec: sound, bitrate: loud },
       showWarnings: false,
     })
     if (!job.isValid || job.discardedTracks.some((t) => t.track === track || t.track === audio)) return null

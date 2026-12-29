@@ -1,7 +1,7 @@
 {
   "name": "ATA: Anything to Anything",
   "short_name": "ATA",
-  "description": "Merge, split, compress, convert, edit and sign PDFs on your own device.",
+  "description": "Convert nearly any file into another, and merge, edit and sign PDFs, on your own device.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
