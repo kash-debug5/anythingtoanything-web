@@ -3,11 +3,11 @@ import type { Tool } from '../data/tools'
 import type { Item } from '../types'
 import { thumbnail } from '../lib/pdfjs'
 import { previewOf } from '../lib/preview'
-import { stockFor } from '../data/stocks'
+import { FormatSheet } from './FormatSheet'
 import { stockStyle } from './ToolCard'
 
 /** The file's first page passes through the seam and comes out on the tool's paper. */
-export function Busy({ tool, item, sheet: source, fraction, label, onCancel }: { tool: Tool; item?: Item; sheet?: { file: File; format: string | null }; fraction: number; label?: string; onCancel?: () => void }) {
+export function Busy({ tool, item, sheet: source, fraction, label, onCancel }: { tool: Tool; item?: Item; sheet?: { file: File; format: string | null; to?: string }; fraction: number; label?: string; onCancel?: () => void }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
     if (!source) return
@@ -27,15 +27,16 @@ export function Busy({ tool, item, sheet: source, fraction, label, onCancel }: {
     }
   }, [item])
   const percent = Math.round(fraction * 100)
-  const sheet = src ? <img src={src} alt="" /> : <span className="paper" style={source?.format ? ({ '--sheet': stockFor(source.format) } as CSSProperties) : undefined} />
+  // Files with nothing to show are drawn: they go in as one type and come out as the other.
+  const sheet = (format?: string | null) => (src ? <img src={src} alt="" /> : format ? <FormatSheet format={format} side="to" /> : <span className="paper" />)
   return (
     <section className="busy" style={{ ...stockStyle(tool), '--done': fraction } as CSSProperties}>
       <div className="busy-feed" aria-hidden="true">
         <div className="busy-half busy-in">
-          <div className="busy-sheet">{sheet}</div>
+          <div className="busy-sheet">{sheet(source?.format)}</div>
         </div>
         <div className="busy-half busy-out">
-          <div className="busy-sheet busy-tint">{sheet}</div>
+          <div className="busy-sheet busy-tint">{sheet(source?.to)}</div>
         </div>
       </div>
       <div className="busy-text">

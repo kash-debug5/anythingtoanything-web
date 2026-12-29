@@ -8,6 +8,7 @@ import { OptionsPanel } from '../components/OptionsPanel'
 import { ResultScreen } from '../components/ResultScreen'
 import { FileSheet } from '../components/Thumb'
 import { cannot, endingOf, formatById, likely, nameOf, optionsFor, pairOf, sharedTargets, slugOf, startOptions } from '../data/formats'
+import { fileWord } from '../data/pairs'
 import { stockFor } from '../data/stocks'
 import type { Tool } from '../data/tools'
 import type { Source } from '../lib/convert'
@@ -32,9 +33,10 @@ type Phase = { at: 'edit' } | { at: 'busy'; fraction: number; label?: string } |
 /** The Convert screen dresses up as a tool, so that the progress and result screens can be shared. */
 const asTool = (to: string): Tool => {
   const name = nameOf(to)
+  const made = fileWord(formatById.get(to)!)
   return {
     id: 'convert', name: 'Convert', blurb: '', category: 'from-pdf', accept: 'pdf', glyph: name.length > 5 ? to.toUpperCase() : name, stock: stockFor(to), workspace: 'files',
-    action: 'Convert', busy: `Making your ${name}`, done: `Your ${name} is ready`,
+    action: 'Convert', busy: `Making your ${made}`, done: `Your ${made} is ready`,
     next: ['compress-pdf', 'merge-pdf', 'sign-pdf', 'protect-pdf', 'edit-pdf', 'jpg-to-pdf', 'word-to-pdf', 'excel-to-pdf', 'powerpoint-to-pdf'],
   }
 }
@@ -151,7 +153,7 @@ export function ConvertView({ pair }: { pair?: [from: string, to: string] }) {
     </div>
   )
 
-  if (phase.at === 'busy') return <Busy tool={asTool(to)} sheet={entries[0] && { file: entries[0].file, format: entries[0].from }} fraction={phase.fraction} label={phase.label} onCancel={cancel} />
+  if (phase.at === 'busy') return <Busy tool={asTool(to)} sheet={entries[0] && { file: entries[0].file, format: entries[0].from, to }} fraction={phase.fraction} label={phase.label} onCancel={cancel} />
   if (phase.at === 'done') return <ResultScreen tool={asTool(phase.to)} result={phase.result} onBack={() => setPhase({ at: 'edit' })} onReset={reset} onAgain={(files) => { reset(); setWish(null); void add(files) }} />
 
   if (!entries.length) {

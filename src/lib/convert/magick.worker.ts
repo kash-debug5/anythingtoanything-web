@@ -65,7 +65,7 @@ serve(async (m: { init: true; wasm: ArrayBuffer; print: ArrayBuffer } | ImageJob
     else if (/^(tiff)$/.test(from)) frames = frames.filter((f) => f.width > 200 || f.width >= frames[0].width / 2)
     if (frames.length > 1 && moving.test(from)) frames = [...all]
     const together = frames.length > 1 && ((moving.test(from) && moving.test(to)) || (paged.test(to) && (pages || !moving.test(from))))
-    if (!together && !every && (moving.test(from) || !paged.test(from))) frames = frames.slice(0, 1)
+    if (!together && !every) frames = frames.slice(0, 1)
 
     for (const f of frames) prepare(f)
     const write = (image: IMagickImage | IMagickImageCollection) => image.write(nameOf(to), (d) => new Uint8Array(d))

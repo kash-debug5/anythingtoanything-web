@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { formatById, nameOf, type Group } from '../data/formats'
 
 /* One shopping list, drawn as each format would show it. Rows share the same
@@ -167,14 +167,15 @@ const byGroup: Record<Group, (id: string, side: 'from' | 'to') => ReactNode> = {
 const faceOf = (id: string, side: 'from' | 'to') => faces[id] ?? byGroup[formatById.get(id)?.group ?? 'other'](id, side)
 
 export function FormatSheet({ format, side }: { format: string; side: 'from' | 'to' }) {
+  const cut = useId()
   return (
     <svg className={`fs fs-${side}`} viewBox="0 0 300 390">
       <defs>
-        <clipPath id={`cut-${side}`}>
+        <clipPath id={cut}>
           <path d="M0 0h256l44 44v346H0z" />
         </clipPath>
       </defs>
-      <g clipPath={`url(#cut-${side})`}>
+      <g clipPath={`url(#${cut})`}>
         <path d="M0 0h300v390H0z" fill="#fff" />
         {faceOf(format, side)}
       </g>

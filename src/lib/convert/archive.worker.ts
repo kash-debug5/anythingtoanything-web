@@ -17,18 +17,19 @@ function run(zip: SevenZipModule, args: string[]) {
     zip.callMain(args)
   } catch (e) {
     const status = (e as { status?: number }).status
-    if (status === undefined) throw e
+    // An encrypted list of files ends the engine with a bare number.
+    if (status === undefined) throw typeof e === 'number' ? new Error(problem('This archive is damaged, or locked with a password. If it is locked, type the password under “Password”, then try again.')) : e
     if (status > 1) throw new Error(problem())
   }
   if (/^(ERROR|Can't open as archive|Archives with Errors)/m.test(last.join('\n'))) throw new Error(problem())
 }
-function problem() {
+function problem(otherwise = 'This archive could not be converted.') {
   const text = last.join('\n')
-  if (/password|encrypted/i.test(text)) return 'This archive is protected with a password.'
+  if (/password|encrypted/i.test(text)) return 'This archive is protected with a password. Type it under “Password”, then try again.'
   if (/open the file as|Can't open as archive|Cannot open/i.test(text)) return 'This archive is damaged, or it is not the type its name says.'
   if (/Unsupported Method/i.test(text)) return 'This archive uses a packing method that is not supported here.'
   if (/memory/i.test(text)) return 'This archive is too large to unpack in a browser tab.'
-  return 'This archive could not be converted.'
+  return otherwise
 }
 
 const tarTypes: Record<string, string> = { 'tar.gz': 'gzip', 'tar.bz2': 'bzip2', 'tar.xz': 'xz' }

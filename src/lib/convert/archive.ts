@@ -11,4 +11,4 @@ const archive = new Remote(
 )
 
 /** Unpacks an archive and packs its files again as another type. */
-export const convertArchive = async (file: File, from: string, to: string, progress: Progress) => (await archive.run<Made>({ file, from, to }, { progress, starting: progress })).data
+export const convertArchive = async (file: File, from: string, to: string, progress: Progress, password = '') => (await archive.run<Made>({ file, from, to, password }, { progress, starting: progress })).data

@@ -33,6 +33,7 @@ export interface Facts {
 
 export async function probe(file: File, progress: Progress = () => {}): Promise<Facts> {
   const { streams = [], format = {} } = JSON.parse(await ffmpeg.run<string>({ probe: file }, { starting: progress })) as { streams?: Stream[]; format?: { duration?: string; bit_rate?: string } }
+  if (!streams.length) throw new Error(`“${file.name}” could not be read. It may be damaged or incomplete.`)
   const video = streams.find((s) => s.codec_type === 'video' && !s.disposition?.attached_pic)
   return { video, audio: streams.find((s) => s.codec_type === 'audio'), cover: streams.find((s) => s.disposition?.attached_pic), seconds: Number(format.duration) || 0, bitrate: Number(format.bit_rate) || 0 }
 }
@@ -89,7 +90,7 @@ export async function toSound(file: File, to: string, o: Options, progress: Prog
   if (!audio) throw new Error(`“${file.name}” has no sound in it.`)
   const type = sounds[to]
   const trim = cut(o)
-  const same = type.copies.test(audio.codec_name) && (o.quality ?? 'best') === 'best'
+  const same = type.copies.test(audio.codec_name) && (o.quality ?? 'best') === 'best' && !Number(o.start)
   const ring = to === 'm4r' && seconds > 40 && !Number(o.length)
   const input = `/in/0${/\.\w+$/.exec(file.name)?.[0] ?? ''}`
   const args = [
@@ -114,8 +115,9 @@ export async function toFilm(file: File, to: string, o: Options, progress: Progr
   const level = (o.quality ?? 'best') as Level
   const height = Number(o.height) || 0
   const smaller = height > 0 && Math.min(video.width!, video.height!) > height
-  const copyVideo = level === 'best' && !smaller && type.video.test(video.codec_name) && (common.test(video.codec_name) || !o.everywhere)
-  const copyAudio = !audio || (level === 'best' && type.audio.test(audio.codec_name))
+  // A copy can only start at a key frame, which may be seconds away from the start that was asked for.
+  const copyVideo = level === 'best' && !smaller && !Number(o.start) && type.video.test(video.codec_name) && (common.test(video.codec_name) || !o.everywhere)
+  const copyAudio = !audio || (level === 'best' && !Number(o.start) && type.audio.test(audio.codec_name))
   const trim = cut(o)
   const input = `/in/0${/\.\w+$/.exec(file.name)?.[0] ?? ''}`
   if (!copyVideo && !trim.length) {
@@ -181,14 +183,18 @@ export async function toMoving(file: File, to: string, o: Options, progress: Pro
   const size = width ? `,scale='min(${width},iw)':-2:flags=lanczos` : ''
   const input = `/in/0${/\.\w+$/.exec(file.name)?.[0] ?? ''}`
   const fps = `fps=${Number(o.fps) || 15}`
+  const source = [...cut(o), '-i', input]
+  const label = 'Drawing the frames'
+  if (to === 'gif') {
+    // Each GIF gets its own 256 colours, chosen from the parts that move. Two rounds, so that no frame has to wait in memory.
+    const [palette] = await ffmpeg.run<Made[]>({ files: [file], args: [...source, '-map', '0:v:0', '-vf', `${fps}${size},palettegen=stats_mode=diff`, '/out/colours.png'] }, { progress: (f) => progress(0.1 + f * 0.35, label), limit: 300_000 })
+    return ffmpeg.run<Made[]>({ files: [file, new File([palette.data], 'colours.png')], args: [...source, '-i', '/in/1.png', '-filter_complex', `[0:v:0]${fps}${size}[a];[a][1:v]paletteuse=dither=sierra2_4a:diff_mode=rectangle`, '-loop', '0', '/out/file.gif'] }, { progress: (f) => progress(0.45 + f * 0.55, label), limit: 300_000 })
+  }
   const args =
-    to === 'gif'
-      ? // Each GIF gets its own 256 colours, chosen from the parts that move.
-        [...cut(o), '-i', input, '-filter_complex', `[0:v:0]${fps}${size},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`, '-loop', '0', '/out/file.gif']
-      : to === 'apng'
-        ? [...cut(o), '-i', input, '-map', '0:v:0', '-vf', `${fps}${size}`, '-plays', '0', '-f', 'apng', '/out/file.apng']
-        : [...cut(o), '-i', input, '-map', '0:v:0', '-vf', `${fps}${size}`, '-c:v', 'libwebp_anim', '-q:v', '88', '-compression_level', '3', '-loop', '0', '-an', '/out/file.webp']
-  return run(file, args, progress, 'Drawing the frames')
+    to === 'apng'
+      ? [...source, '-map', '0:v:0', '-vf', `${fps}${size}`, '-plays', '0', '-f', 'apng', '/out/file.apng']
+      : [...source, '-map', '0:v:0', '-vf', `${fps}${size}`, '-c:v', 'libwebp_anim', '-q:v', '88', '-compression_level', '3', '-loop', '0', '-an', '/out/file.webp']
+  return run(file, args, progress, label)
 }
 
 export async function toFrames(file: File, to: string, o: Options, progress: Progress): Promise<Made[]> {

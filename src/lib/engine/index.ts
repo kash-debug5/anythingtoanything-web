@@ -42,7 +42,7 @@ const engines: Record<string, () => Promise<Engine>> = {
 export function explain(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error)
   if (/out of memory|allocation failed|Array buffer allocation|Invalid array length/i.test(text)) return 'This file needs more memory than the browser can give. Close other tabs, or try it on a computer.'
-  if (/encrypted|password/i.test(text) && !/^“/.test(text)) return 'This PDF is locked. Unlock it with its password first, then try again.'
+  if (/encrypted|password/i.test(text) && !/^“|archive/.test(text)) return 'This PDF is locked. Unlock it with its password first, then try again.'
   if (/WinAnsi cannot encode/i.test(text)) return 'This form\'s font cannot show some of the letters you typed. Try them without accents or symbols.'
   if (/Failed to parse|No PDF header|Invalid PDF|Expected instance|Missing PDF/i.test(text)) return 'This PDF is damaged and could not be read. Try the Repair tool first.'
   if (/dynamically imported module|Importing a module|Failed to fetch/i.test(text)) return 'Part of the app could not load. Check your connection, then try again.'

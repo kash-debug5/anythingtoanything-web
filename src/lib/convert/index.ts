@@ -1,5 +1,7 @@
+import { check, plainer } from './check'
 import { endingOf, formatById, nameOf } from '../../data/formats'
 import type { Item, Options, Output, Progress, Result } from '../../types'
+import { explain } from '../engine'
 import { count, stem } from '../format'
 import type { Cell, Sheet } from './data'
 import { Cancelled, EngineDown } from './engines'
@@ -213,6 +215,14 @@ async function sheetsOf(file: File, from: string, progress: Progress): Promise<S
   if (!sheets.length) throw new Error(`“${file.name}” has no filled cells.`)
   return sheets
 }
+/** A workbook that is really a web page inside is made into a true one first. */
+async function asNamed(source: Source): Promise<Source> {
+  if (!/^xlsx?$/.test(source.from) || !(await source.file.slice(0, 200).text()).replace(/^\ufeff/, '').trimStart().startsWith('<')) return source
+  const { readText, tablesIn, writeSheets } = await import('./data')
+  const sheets = tablesIn(await readText(source.file))
+  if (!sheets.length) throw new Error(`“${source.file.name}” holds a web page, not a table.`)
+  return { file: new File([await writeSheets(sheets)], `${stem(source.file.name)}.xlsx`), from: 'xlsx' }
+}
 async function asWorkbook(file: File, from: string, progress: Progress, lines = false): Promise<File> {
   if (/^(xls|xlsb|ods)$/.test(from)) return office(file, from, 'xlsx', progress)
   const { writeSheets } = await import('./data')
@@ -303,7 +313,10 @@ async function fromMedia(file: File, from: string, to: string, o: Options, progr
     const { made, note } = await media.toFilm(file, to, o, progress)
     return { outputs: [{ name: `${name}.${to}`, blob: blobOf(made[0].data, to) }], note }
   }
-  if (to === 'gif' || to === 'webp') return { outputs: [{ name: `${name}.${to}`, blob: blobOf((await media.toMoving(file, to, o, progress))[0].data, to) }] }
+  if (to === 'gif' || to === 'webp') {
+    const blob = blobOf((await media.toMoving(file, to, o, progress))[0].data, to)
+    return { outputs: [{ name: `${name}.${to}`, blob }], note: blob.size > 40e6 ? `Moving pictures get large quickly. For a smaller file, go back and set a length, a smaller width or fewer frames.${to === 'gif' ? ' MP4 looks better and takes a small part of the space.' : ''}` : undefined }
+  }
   const made = await media.toFrames(file, to, o, progress)
   return { outputs: made.map((m, i) => ({ name: `${name} ${String(i + 1).padStart(String(made.length).length, '0')}.${to}`, blob: blobOf(m.data, to) })) }
 }
@@ -333,9 +346,12 @@ async function fromComic(file: File, to: string, o: Options, progress: Progress)
 /** Converts one file. */
 export async function convert(source: Source, to: string, o: Options, progress: Progress): Promise<Result> {
   try {
+    source = await asNamed(source)
+    if (to !== 'zip') await check(source.file, source.from)
     return await convertOne(source, to, o, progress)
   } catch (e) {
-    if (!(e instanceof EngineDown) || !needsOffice(source.from, to)) throw e
+    if (e instanceof Cancelled) throw e
+    if (!(e instanceof EngineDown) || !needsOffice(source.from, to)) throw plainer(e, source.file)
     const made = await convertOne(source, to, { ...o, light: true }, progress).catch(() => {
       throw e
     })
@@ -374,7 +390,7 @@ async function convertOne({ file, from }: Source, to: string, o: Options, progre
       const { convertArchive } = await import('./archive')
       const end = endingOf(file.name)
       const base = name.replace(/\.tar$/i, '')
-      return { outputs: [{ name: `${base}.${extOf(to)}`, blob: blobOf(await convertArchive(file, formatById.get(from)!.ext.includes(end) ? end : from, extOf(to), progress), to) }] }
+      return { outputs: [{ name: `${base}.${extOf(to)}`, blob: blobOf(await convertArchive(file, formatById.get(from)!.ext.includes(end) ? end : from, extOf(to), progress, String(o.password ?? '')), to) }] }
     }
     case 'subtitles': {
       const { readCues, writeCues } = await import('./small')
@@ -427,7 +443,7 @@ export async function convertAll(sources: Source[], to: string, options: Options
       if (note) notes.set(note, (notes.get(note) ?? 0) + 1)
     } catch (e) {
       if (sources.length === 1 || e instanceof Cancelled) throw e
-      failed.push([source.file.name, e instanceof Error ? e.message : String(e)])
+      failed.push([source.file.name, explain(e)])
     }
   }
   if (!outputs.length) throw new Error(failed[0][1])

@@ -68,6 +68,9 @@ export function typed(text: string): Cell {
   return text === '' ? null : text
 }
 
+/** How many columns the longest row has. */
+const widest = (rows: Cell[][]) => rows.reduce((n, r) => Math.max(n, r.length), 0)
+
 /** Rows as a list of records, named by the first row. */
 export function toRecords(rows: Cell[][]): Record<string, unknown>[] {
   const [head = [], ...rest] = rows
@@ -161,11 +164,12 @@ export async function writeData(value: unknown, to: string): Promise<string> {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 export const tableHtml = (rows: Cell[][]) => {
   const [head = [], ...rest] = rows
-  const line = (r: Cell[], tag: string) => `<tr>${Array.from({ length: Math.max(...rows.map((x) => x.length)) }, (_, i) => `<${tag}${typeof r[i] === 'number' ? ' class="n"' : ''}>${esc(show(r[i])).replace(/\n/g, '<br>')}</${tag}>`).join('')}</tr>`
+  const wide = widest(rows)
+  const line = (r: Cell[], tag: string) => `<tr>${Array.from({ length: wide }, (_, i) => `<${tag}${typeof r[i] === 'number' ? ' class="n"' : ''}>${esc(show(r[i])).replace(/\n/g, '<br>')}</${tag}>`).join('')}</tr>`
   return `<table>\n<thead>${line(head, 'th')}</thead>\n<tbody>\n${rest.map((r) => line(r, 'td')).join('\n')}\n</tbody>\n</table>`
 }
 export const tableMd = (rows: Cell[][]) => {
-  const n = Math.max(...rows.map((r) => r.length))
+  const n = widest(rows)
   const line = (r: Cell[]) => `| ${Array.from({ length: n }, (_, i) => show(r[i]).replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>')).join(' | ')} |`
   return [line(rows[0]), `|${' --- |'.repeat(n)}`, ...rows.slice(1).map(line)].join('\n')
 }
@@ -333,4 +337,36 @@ function widen(sheet: string, p: string, need: Map<number, number>): string {
   const made = `<${p}cols>${cols.sort((a, b) => at(a) - at(b)).join('')}</${p}cols>`
   if (old) return sheet.replace(old[0], made)
   return sheet.replace(/<(?:\w+:)?sheetData\b/, (m) => made + m)
+}
+
+/** Tables from a web page or from Excel's XML of 2003. Many websites and banks save these with the ending .xls. */
+export function tablesIn(text: string): Sheet[] {
+  if (/<(\w+:)?Workbook[\s>]/.test(text.slice(0, 3000))) {
+    const doc = new DOMParser().parseFromString(text, 'text/xml')
+    const all = (e: Element | Document, name: string) => [...e.getElementsByTagName('*')].filter((x) => x.localName === name)
+    const index = (e: Element) => Number([...e.attributes].find((a) => a.localName === 'Index')?.value) || 0
+    return all(doc, 'Worksheet').map((sheet, i) => {
+      const rows: Cell[][] = []
+      for (const row of all(sheet, 'Row')) {
+        // Empty rows and cells are left out, and the next one says where it stands.
+        while (rows.length + 1 < index(row)) rows.push([])
+        const cells: Cell[] = []
+        for (const cell of all(row, 'Cell')) {
+          while (cells.length + 1 < index(cell)) cells.push(null)
+          const data = all(cell, 'Data')[0]
+          const value = data?.textContent ?? ''
+          const type = [...(data?.attributes ?? [])].find((a) => a.localName === 'Type')?.value
+          cells.push(type === 'Number' ? Number(value) : type === 'Boolean' ? value === '1' : type === 'DateTime' ? new Date(`${value.replace(/Z$/, '')}Z`) : value || null)
+        }
+        rows.push(cells)
+      }
+      return { name: [...sheet.attributes].find((a) => a.localName === 'Name')?.value ?? `Sheet ${i + 1}`, rows }
+    })
+  }
+  const page = new DOMParser().parseFromString(text, 'text/html')
+  const tables = [...page.querySelectorAll('table')].filter((t) => !t.querySelector('table'))
+  return tables.map((table, i) => ({
+    name: table.caption?.textContent?.trim().slice(0, 31) || `Table ${i + 1}`,
+    rows: [...table.rows].map((row) => [...row.cells].flatMap((c) => [typed((c.textContent ?? '').replace(/\s+/g, ' ').trim()), ...Array<Cell>(Math.max(0, Math.min(200, c.colSpan) - 1)).fill(null)])),
+  }))
 }

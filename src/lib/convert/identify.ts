@@ -33,9 +33,26 @@ export async function identify(file: File): Promise<string | null> {
     if (at(0, 'OggS')) return 'ogg'
     if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf) return 'mkv'
     if (at(0, '<svg')) return 'svg'
+    // Letters and nothing else: a note without an ending.
+    if (b.length && !b.some((x) => x < 9 || (x > 13 && x < 27) || x === 127)) return 'txt'
     return null
   }
   // A name can be wrong: many "photo.jpg" files are really HEIC or WebP.
   if (seen && seen !== named && !(named === 'raw' || (seen === 'pdf' && endingOf(file.name) === 'ai') || (seen === 'jpg' && named === 'jp2'))) return seen
+  // Web shops and banks often name a table "report.xls" that is really a web page, a newer workbook or plain text.
+  if (/^(docx|xlsx|pptx|doc|xls|ppt)$/.test(named)) {
+    const old = named.slice(0, 3)
+    if (b[0] === 0xd0 && b[1] === 0xcf && named.length === 4) return (await isLocked(file)) ? named : old
+    if (at(0, 'PK\x03\x04') && named.length === 3) return `${named}x`
+    if (named.startsWith('xls') && b.length && b[0] !== 0xd0 && b[0] !== 0x50) {
+      const text = new TextDecoder().decode(b).trimStart()
+      if (!b.some((x) => x < 9 || (x > 13 && x < 27)) && !text.startsWith('<')) return /\t/.test(text) ? 'tsv' : /[,;]/.test(text) ? 'csv' : named
+    }
+    if (named === 'doc' && /^\s*<(!doctype|html)/i.test(new TextDecoder().decode(b))) return 'html'
+  }
   return named
+}
+async function isLocked(file: File) {
+  const { oleParts } = await import('./check')
+  return oleParts(new Uint8Array(await file.arrayBuffer()))?.has('EncryptedPackage') ?? false
 }

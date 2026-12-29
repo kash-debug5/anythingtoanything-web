@@ -299,7 +299,8 @@ export function optionsFor(from: string, target: string): Field[] {
   const source = formatById.get(from)?.group
   const goal = formatById.get(target)?.group
   const out: Field[] = []
-  if (target === 'zip' && source !== 'archive') return []
+  if (source === 'archive') return /^(zip|7z|rar|iso)$/.test(from) ? [{ key: 'password', label: 'Password', type: 'password', value: '', placeholder: 'Only if the archive is locked' }] : []
+  if (target === 'zip') return []
   if (source === 'image' && goal === 'image') {
     if (target === 'svg') return [{ key: 'colors', label: 'Colours', type: 'slider', value: 24, min: 2, max: 64, help: 'More colours follow the picture more closely and make a larger file.' }]
     if (lossy.has(target)) out.push(quality('best', target === 'jpg' ? 'Looks like the original' : 'Every pixel stays the same where possible'))
