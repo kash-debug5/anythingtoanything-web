@@ -1521,6 +1521,14 @@ input[type='color'] {
   .side-toggle {
     display: inline-grid;
   }
+  .side-change {
+    width: auto;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    font-weight: 600;
+  }
   .side-toggle svg {
     rotate: 180deg;
     transition: rotate 0.25s;

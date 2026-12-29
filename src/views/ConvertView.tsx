@@ -214,8 +214,8 @@ export function ConvertView({ pair }: { pair?: [from: string, to: string] }) {
           <h1>
             {froms.length === 1 && main ? nameOf(main) : count(entries.length, 'file')} to {name}
           </h1>
-          <button className="icon-btn side-toggle" aria-expanded={open} onClick={() => setOpen(!open)} aria-label="Options">
-            <ChevronDown size={24} />
+          <button className="icon-btn side-toggle side-change" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? 'Close' : 'Change'} <ChevronDown size={20} />
           </button>
         </div>
         <div className="side-body">
