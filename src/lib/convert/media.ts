@@ -1,7 +1,7 @@
 import type { Options, Progress } from '../../types'
 import { Cancelled, EngineDown, Remote, fetchEngine, vendor, type Made } from './engines'
 import FfmpegWorker from './ffmpeg.worker?worker'
-import { look, needsCare } from './look'
+import { isHdr, look, needsCare } from './look'
 
 const engine = () =>
   new Remote(
@@ -193,10 +193,11 @@ export async function toFilm(file: File, to: string, o: Options, progress: Progr
   const { filters, files } = look(video, 'film', { size: scale, height: smaller ? height : 0 })
   const sound = audio ? (copyAudio ? ['-c:a', 'copy'] : [...speakers(audio, type.a(level)), ...(flash ? ['-ac', '2'] : [])]) : []
   const tail = [...(type.extra ?? []), '-max_muxing_queue_size', '2048', ...(type.muxer ? ['-f', type.muxer] : []), `/out/file.${to}`]
+  const matched = isHdr(video) ? 'This film is in HDR. Its colours were matched to ordinary screens, so it looks right everywhere.' : undefined
   if (!copyVideo) {
     const join = [...(audio ? ['-map', '1:a:0'] : []), '-map_metadata', '1', '-c:v', 'copy', ...(to === 'avi' ? ['-vtag', 'XVID', '-r', video.avg_frame_rate!] : []), ...sound, ...tail]
     const made = await inParts(file, facts, o, [...type.v(level), '-vf', filters], files, join, progress)
-    if (made) return { made }
+    if (made) return { made, note: matched }
   }
   const args = (copy: boolean) => [
     ...(copy && copyVideo ? ['-fflags', '+genpts'] : []), ...trim, '-i', input, '-map', '0:v:0', ...(audio ? ['-map', '0:a:0'] : []), '-map_metadata', '0',
@@ -214,7 +215,7 @@ export async function toFilm(file: File, to: string, o: Options, progress: Progr
   })
   const note = copied
     ? `The picture was copied without encoding it again, so the quality is exactly the same.${common(video) ? '' : ` It uses ${video.codec_name === 'h264' ? 'H.264 with extra colour depth' : video.codec_name.toUpperCase()}, which some older devices cannot play. If yours cannot, go back and turn on “Play on any device”.`}`
-    : undefined
+    : matched
   return { made, note }
 }
 

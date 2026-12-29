@@ -88,6 +88,9 @@ If you use your own domain, add a repository variable named `SITE_URL` with its 
   each letter sits. Simple pages come out close to the original. Busy ones need a look.
 - **Fonts that cannot be shipped are replaced** by free ones of the same width, so lines break in the
   same places, but letters can look a little different.
+- **HDR film becomes ordinary film** when it has to be encoded again, with its colours matched to
+  ordinary screens. The browser's own encoder cannot do that well, so it takes longer than other film.
+  Copying HDR film from MOV to MP4 or MKV changes nothing.
 - **Not supported:** Pages, Numbers, Keynote, Visio, Publisher, WordPerfect, EPS, DjVu, InDesign, CAD
   files, PowerPoint 95 files, and files that are locked with a password (except PDFs and archives).
 - **Tested in Chromium.** Safari and Firefox have not been tested.
@@ -112,6 +115,7 @@ src/data/formats.ts   every file type, and what it can become
 src/data/pairs.ts     what to expect of each conversion, and the pages such as /heic-to-jpg/
 src/lib/engine/       one module per PDF tool; no interface code
 src/lib/convert/      the converter: pictures, media, office, documents, data, fonts and archives
+src/lib/convert/look.ts keeps the colours, shape and lines of film when it is encoded again
 scripts/engines.mjs   versions of the engines that are copied into public/vendor
 src/components/       shared interface; workspaces/ holds the per-tool editors
 src/views/            home, tool, workflows and information pages

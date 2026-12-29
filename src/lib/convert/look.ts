@@ -13,7 +13,8 @@ export interface Picture {
   field_order?: string
 }
 
-const wide = (v: Picture) => /^(arib-std-b67|smpte2084)$/.test(v.color_transfer ?? '') || v.color_primaries === 'bt2020'
+export const isHdr = (v: Picture) => /^(arib-std-b67|smpte2084)$/.test(v.color_transfer ?? '')
+const wide = (v: Picture) => isHdr(v) || v.color_primaries === 'bt2020'
 const laced = (v: Picture) => /^(tt|bb|tb|bt)$/.test(v.field_order ?? '')
 function squeezed(v: Picture) {
   const [a, b] = (v.sample_aspect_ratio ?? '1:1').split(':').map(Number)
