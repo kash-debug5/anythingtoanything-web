@@ -1,5 +1,5 @@
 import { OPS, Util, type PDFPageProxy } from 'pdfjs-dist'
-import type { Doc } from '../pdfjs'
+import { symbols, wordsUnder, type Doc } from '../pdfjs'
 
 /* Reads a page as things placed on paper: words with their font, size and colour, pictures, lines and fills. */
 export interface Face {
@@ -20,6 +20,8 @@ export interface Run extends Face {
   underline?: boolean
   strike?: boolean
   back?: string
+  /** The web address that opens on a click. */
+  link?: string
   /** Points above (or below) the line, for raised and lowered figures. */
   raise?: number
 }
@@ -96,8 +98,6 @@ interface State {
   rise: number
   mode: number
 }
-/** Bullets from the Symbol and Wingdings fonts, as ordinary characters. */
-const symbols: Record<string, string> = { '\uf0b7': '•', '\uf0a7': '▪', '\uf0d8': '➢', '\uf0fc': '✓', '\uf076': '❖', '\uf0a8': '□', '\uf06f': '□', '\uf0e0': '→', '\uf02d': '–', '\ue00c': '•', '\ufffe': '•' }
 const white = /^#(fff|f[c-f]f[c-f]f[c-f])$/i
 const rtl = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/
 
@@ -334,7 +334,25 @@ export async function readScene(doc: Doc, index: number): Promise<Scene> {
     return false
   })
   scene.scan = hidden > shown * 4
+  await addLinks(page, view, scene)
   return scene
+}
+
+/** Gives each run the address of the link drawn over it. A run that is only partly covered is cut at the nearest space. */
+async function addLinks(page: PDFPageProxy, view: ReturnType<PDFPageProxy['getViewport']>, scene: Scene) {
+  for (const a of await page.getAnnotations()) {
+    if (a.subtype !== 'Link' || !a.url) continue
+    const r = [...view.convertToViewportPoint(a.rect[0], a.rect[1]), ...view.convertToViewportPoint(a.rect[2], a.rect[3])]
+    const [x0, x1, y0, y1] = [Math.min(r[0], r[2]), Math.max(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[1], r[3])]
+    scene.runs = scene.runs.flatMap((run) => {
+      const middle = run.y - run.size * 0.3
+      if (run.link || middle < y0 || middle > y1 || Math.min(x1, run.x + run.w) - Math.max(x0, run.x) < run.size * 0.4) return [run]
+      const [from, to] = wordsUnder(run.text, (x0 - run.x) / run.w, (x1 - run.x) / run.w)
+      if (to <= from) return [run]
+      const piece = (i: number, j: number, link?: string): Run => ({ ...run, text: run.text.slice(i, j), x: run.x + (run.w * i) / run.text.length, w: (run.w * (j - i)) / run.text.length, natural: (run.natural * (j - i)) / run.text.length, link })
+      return [piece(0, from), piece(from, to, a.url as string), piece(to, run.text.length)].filter((q) => q.text)
+    })
+  }
 }
 
 const words = new Set<number>([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText])
@@ -382,7 +400,7 @@ export function spacing(line: Line) {
   return letters < 4 || Math.abs(extra / letters) > line.size * 0.3 ? 0 : extra / letters
 }
 
-const near = (a: Run, b: Run) => a.family === b.family && a.bold === b.bold && a.italic === b.italic && a.color === b.color && Math.abs(a.size - b.size) < 0.3 && Math.abs(a.y - b.y) < 0.6 && a.underline === b.underline && a.strike === b.strike && a.back === b.back
+const near = (a: Run, b: Run) => a.family === b.family && a.bold === b.bold && a.italic === b.italic && a.color === b.color && Math.abs(a.size - b.size) < 0.3 && Math.abs(a.y - b.y) < 0.6 && a.underline === b.underline && a.strike === b.strike && a.back === b.back && a.link === b.link
 
 export function linesOf(runs: Run[]): Line[] {
   const rows: Run[][] = []

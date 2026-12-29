@@ -100,8 +100,14 @@ export interface Line {
   cells: { text: string; x: number; end: number }[]
 }
 
-/** Marks the words of a text run that a link covers. Marks are private-use characters: start, link number, end. */
-export function markLink(text: string, from: number, to: number, n: number) {
+/** Bullets from the Symbol and Wingdings fonts, as ordinary characters. */
+export const symbols: Record<string, string> = { '\uf0b7': '•', '\uf0a7': '▪', '\uf0d8': '➢', '\uf0fc': '✓', '\uf076': '❖', '\uf0a8': '□', '\uf06f': '□', '\uf0e0': '→', '\uf02d': '–', '\ue00c': '•', '\ufffe': '•' }
+const plain = (text: string) => text.replace(/[\uf000-\uf0ff\ue00c\ufffe]/g, (c) => symbols[c] ?? '•')
+/** A bullet or a number that stands before the words of a list item. */
+const marker = /^([•◦▪‣●○■□➢✓❖–-]|\(?\d{1,3}[.)]|\(?[a-z][.)])$/i
+
+/** The part of a text run that a link covers, from share to share of its length. */
+export function wordsUnder(text: string, from: number, to: number): [number, number] {
   let a = Math.max(0, Math.round(from * text.length))
   let b = Math.min(text.length, Math.round(to * text.length))
   // Link boxes are drawn loosely, so settle on whole words.
@@ -109,14 +115,10 @@ export function markLink(text: string, from: number, to: number, n: number) {
   while (b > 0 && b < text.length && /\S/.test(text[b]) && /\S/.test(text[b - 1])) b++
   while (/\s/.test(text[a] ?? '')) a++
   while (/\s/.test(text[b - 1] ?? '')) b--
-  return b > a ? `${text.slice(0, a)}\ue000${n}\ue001${text.slice(a, b)}\ue002${text.slice(b)}` : text
+  return [a, b]
 }
-
-/**
- * A page's text as lines, top to bottom. Cells split where there is a wide gap.
- * Pass `links` to collect web addresses; the words they cover are then marked in the text.
- */
-export async function readLines(doc: Doc, index: number, links?: string[]): Promise<Line[]> {
+/** A page's text as lines, top to bottom. Cells split where there is a wide gap. */
+export async function readLines(doc: Doc, index: number): Promise<Line[]> {
   const page = await doc.getPage(index + 1)
   const view = page.getViewport({ scale: 1 })
   const { items } = await page.getTextContent()
@@ -124,21 +126,8 @@ export async function readLines(doc: Doc, index: number, links?: string[]): Prom
     if (!('str' in i) || !i.str.trim()) return []
     const m = pdfjs.Util.transform(view.transform, i.transform)
     const size = Math.hypot(m[2], m[3]) || i.height || 10
-    return [{ text: i.str, x: m[4], y: m[5], w: i.width, size, bold: /bold|black|heavy/i.test(i.fontName + (page.commonObjs.has(i.fontName) ? page.commonObjs.get(i.fontName)?.name : '')) }]
+    return [{ text: plain(i.str), x: m[4], y: m[5], w: i.width, size, bold: /bold|black|heavy/i.test(i.fontName + (page.commonObjs.has(i.fontName) ? page.commonObjs.get(i.fontName)?.name : '')) }]
   })
-  if (links) {
-    for (const a of await page.getAnnotations()) {
-      if (a.subtype !== 'Link' || !a.url) continue
-      const r = [...view.convertToViewportPoint(a.rect[0], a.rect[1]), ...view.convertToViewportPoint(a.rect[2], a.rect[3])]
-      const [x0, x1, y0, y1] = [Math.min(r[0], r[2]), Math.max(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[1], r[3])]
-      for (const bit of bits) {
-        const middle = bit.y - bit.size * 0.3
-        const cover = Math.min(x1, bit.x + bit.w) - Math.max(x0, bit.x)
-        if (middle < y0 || middle > y1 || cover < bit.size * 0.4 || bit.text.includes('\ue000')) continue
-        bit.text = markLink(bit.text, (x0 - bit.x) / bit.w, (x1 - bit.x) / bit.w, links.push(a.url) - 1)
-      }
-    }
-  }
   bits.sort((a, b) => a.y - b.y || a.x - b.x)
   const rows: (typeof bits)[] = []
   for (const bit of bits) {
@@ -158,6 +147,8 @@ export async function readLines(doc: Doc, index: number, links?: string[]): Prom
         last.end = bit.x + bit.w
       }
     }
+    // The gap after a bullet is part of the list, not of a table.
+    if (cells.length > 1 && marker.test(cells[0].text.trim()) && (cells.length === 2 || !/\d|[a-z]/i.test(cells[0].text))) cells.splice(0, 2, { text: `${cells[0].text.trim()} ${cells[1].text.trim()}`, x: cells[0].x, end: cells[1].end })
     return { text: cells.map((c) => c.text.trim()).join(' '), x: row[0].x, y: row[0].y, size: Math.max(...row.map((b) => b.size)), bold: row.every((b) => b.bold), cells }
   })
 }

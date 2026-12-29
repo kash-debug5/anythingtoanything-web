@@ -8,7 +8,7 @@ import { OptionsPanel } from '../components/OptionsPanel'
 import { ResultScreen } from '../components/ResultScreen'
 import { FileSheet } from '../components/Thumb'
 import { cannot, endingOf, formatById, likely, nameOf, optionsFor, pairOf, sharedTargets, slugOf, startOptions } from '../data/formats'
-import { fileWord } from '../data/pairs'
+import { fileWord, qualityOf } from '../data/pairs'
 import { stockFor } from '../data/stocks'
 import type { Tool } from '../data/tools'
 import type { Source } from '../lib/convert'
@@ -245,7 +245,7 @@ export function ConvertView({ pair }: { pair?: [from: string, to: string] }) {
                 </button>
               )}
             </div>
-            <small>{formatById.get(to)?.what}</small>
+            <small>{!main || main === to ? formatById.get(to)?.what : froms.length > 1 ? `${formatById.get(to)?.what}. The quality depends on each file’s own type.` : qualityOf(main, to)}</small>
           </fieldset>
           <OptionsPanel fields={fields} options={options} onChange={(k: string, v: OptionValue) => setChanged((o) => ({ ...o, [k]: v }))} />
         </div>

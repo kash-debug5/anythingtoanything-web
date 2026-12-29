@@ -153,13 +153,13 @@ async function fromPdf(file: File, to: string, o: Options, progress: Progress, n
     const made = await word(o.layout ?? 'auto', part(progress, 0, 0.6))
     return { note: made.note, outputs: [{ name: `${name}.${to}`, blob: await office(new File([made.outputs[0].blob], 'file.docx'), 'docx', to, part(progress, 0.6, 1)) }] }
   }
-  if (to === 'html' || to === 'epub') {
-    const made = await word('flow', progress)
-    const pages = await pagesOf(new File([made.outputs[0].blob], `${name}.docx`), 'docx', progress)
-    return { outputs: await writePages({ ...pages, title: name }, to, name) }
+  if (/^(html|epub|md|txt)$/.test(to)) {
+    const { pdfToPages, leftOut } = await import('../engine/words')
+    const { pages, note } = await pdfToPages(job as never, progress)
+    const outputs = await writePages({ ...pages, title: name }, to, name)
+    if (to === 'txt' && outputs[0].blob.size < 2) throw new Error('There is no text in this PDF. If it is a scan, run OCR first.')
+    return { outputs, note: note && to === 'txt' ? leftOut : note }
   }
-  if (to === 'txt') return named(await (await import('../engine/officeOut')).pdfToText(job as never, progress))
-  if (to === 'md') return named(await (await import('../engine/markdown')).pdfToMarkdown(job as never, progress))
   if (to === 'pptx') return named(await (await import('../engine/faithful')).pdfToPowerpoint(job as never, progress))
   if (to === 'ppt' || to === 'odp') {
     const made = await (await import('../engine/faithful')).pdfToPowerpoint(job as never, part(progress, 0, 0.6))
@@ -438,7 +438,14 @@ export async function convertAll(sources: Source[], to: string, options: Options
       const made = source.from === to
         ? { outputs: [{ name: source.file.name, blob: source.file as Blob }] }
         : await convert(source, to, options, (f, l) => progress((i + Math.min(1, f)) / sources.length, [label, l].filter(Boolean).join(', ')))
-      outputs.push(...made.outputs)
+      for (const x of made.outputs) {
+        // “a.docx” and “a.xlsx” would both become “a.pdf”. The second says where it came from.
+        const taken = (n: string) => outputs.some((y) => y.name.toLowerCase() === n.toLowerCase())
+        const [front, end] = [x.name.slice(0, x.name.length - endingOf(x.name).length - 1), endingOf(x.name)]
+        let own = x.name
+        for (let n = 1; taken(own); n++) own = `${front} (${n === 1 ? endingOf(source.file.name) || 2 : n}).${end}`
+        outputs.push({ ...x, name: own })
+      }
       const note = (made as Result).note
       if (note) notes.set(note, (notes.get(note) ?? 0) + 1)
     } catch (e) {

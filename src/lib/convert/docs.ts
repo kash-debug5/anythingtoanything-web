@@ -295,18 +295,32 @@ export async function toMarkdownText({ html }: Pages): Promise<string> {
   const [{ default: Turndown }, { gfm }] = await Promise.all([import('turndown'), import('@truto/turndown-plugin-gfm')])
   const turn = new Turndown({ headingStyle: 'atx', codeBlockStyle: 'fenced', bulletListMarker: '-', hr: '---', emDelimiter: '*' })
   turn.use(gfm)
+  // The plugin's own cells mark a bar twice, which ends the cell early.
+  turn.addRule('cell', {
+    filter: ['th', 'td'],
+    replacement: (words, node) => {
+      const first = ![...node.parentNode!.childNodes].slice(0, [...node.parentNode!.childNodes].indexOf(node as ChildNode)).some((n) => n.nodeType === 1)
+      return `${first ? '| ' : ' '}${words.trim().replace(/\s*\n\s*/g, ' ').replace(/\\?\|/g, '\\|') || ' '} |${'  |'.repeat(Math.max(0, ((node as HTMLTableCellElement).colSpan || 1) - 1))}`
+    },
+  })
   // Tables without a heading row would stay as HTML, so the first row becomes one.
   const doc = new DOMParser().parseFromString(html, 'text/html')
+  // A heading is bold as it is.
+  for (const bold of doc.querySelectorAll(':is(h1, h2, h3, h4, h5, h6) :is(strong, b)')) bold.replaceWith(...bold.childNodes)
   for (const table of doc.querySelectorAll('table')) {
+    const wide = Math.max(...[...table.rows].map((r) => [...r.cells].reduce((n, c) => n + c.colSpan, 0)))
+    for (const row of table.rows) for (let n = [...row.cells].reduce((sum, c) => sum + c.colSpan, 0); n < wide; n++) row.append(doc.createElement('td'))
     table.querySelectorAll('p').forEach((p) => p.replaceWith(...p.childNodes, ...(p.nextSibling ? [doc.createElement('br')] : [])))
     const first = table.querySelector('tr')
     if (first && !table.querySelector('th')) for (const td of [...first.children]) {
       const th = doc.createElement('th')
       th.append(...td.childNodes)
+      if ((td as HTMLTableCellElement).colSpan > 1) th.setAttribute('colspan', td.getAttribute('colspan')!)
       td.replaceWith(th)
     }
   }
-  return `${turn.turndown(doc.body.innerHTML).replace(/^(\s*)-\s{3}/gm, '$1- ').trim()}\n`
+  // Numbers typed by hand make a list too.
+  return `${turn.turndown(doc.body.innerHTML).replace(/^(\s*)-\s{3}/gm, '$1- ').replace(/^(\d{1,3})\\\. /gm, '$1. ').trim()}\n`
 }
 
 export function toPlain({ html }: Pages): string {
@@ -319,7 +333,9 @@ export function toPlain({ html }: Pages): string {
     if (node.tagName === 'BR') return void out.push('\n')
     if (node.tagName === 'TD' || node.tagName === 'TH') {
       if (node.previousElementSibling) out.push('\t')
-      node.childNodes.forEach((c) => out.push((c.textContent ?? '').replace(/\s+/g, ' ').trim()))
+      // Paragraphs and line breaks inside a cell stay apart, on one line.
+      const inside = (n: Node): string => (n.nodeType === Node.TEXT_NODE ? n.textContent! : n.nodeName === 'BR' ? ' ' : `${block.test(n.nodeName) ? ' ' : ''}${[...n.childNodes].map(inside).join('')}`)
+      out.push(inside(node).replace(/\s+/g, ' ').trim())
       return
     }
     const is = block.test(node.tagName)

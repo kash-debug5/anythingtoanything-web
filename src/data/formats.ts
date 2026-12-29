@@ -234,6 +234,7 @@ const special: Record<string, string[]> = {
 }
 formats.push(f('document', 'py', 'Python', 'Python script', ['py'], 'code'))
 formatById.set('py', formats.at(-1)!)
+byExt.set('py', 'py')
 
 /** What a file of this type can become. Any file at all can go into a ZIP. */
 export function targetsFor(id: string | null): string[] {

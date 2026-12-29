@@ -58,6 +58,10 @@ serve(async (m: Init | Run, progress) => {
       run(zip, ['x', '/out/inner', '-o/files', '-y', '-p'])
       FS.unlink('/out/inner')
       names = list()
+    } else {
+      // One packed file is named after its packing: "notes.txt.gz" holds "notes.txt".
+      const own = m.file.name.replace(/\.[^.]+$/, '')
+      if (own && own !== inner) FS.rename(`/files/${inner}`, `/files/${own.replace(/\//g, '_')}`)
     }
   }
   if (!names.length) throw new Error('This archive is empty.')

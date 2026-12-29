@@ -1,4 +1,4 @@
-import { endingOf, formatOfName } from '../../data/formats'
+import { cannot, endingOf, formatOfName } from '../../data/formats'
 
 /** Knows a file by its first bytes where they say, and by its name where they do not. */
 export async function identify(file: File): Promise<string | null> {
@@ -27,6 +27,8 @@ export async function identify(file: File): Promise<string | null> {
     : null
   if (!named) {
     if (seen) return seen
+    // Many of these are ZIP or text files inside, but that is not what their owner wants to hear.
+    if (cannot[endingOf(file.name)]) return null
     if (at(0, 'PK\x03\x04')) return 'zip'
     if (brand) return 'mp4'
     if (at(0, 'ID3') || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return 'mp3'

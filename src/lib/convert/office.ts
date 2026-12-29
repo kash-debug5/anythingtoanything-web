@@ -81,12 +81,14 @@ export async function officeConvert(file: Blob, from: string, to: string, progre
   }
   const go = async () => {
     const bytes = await file.arrayBuffer()
-    return office.run<Made>({ bytes, from, to, save, load }, { transfer: [bytes], starting: (f, l) => progress(f * 0.6, l), limit: 240_000 })
+    return office.run<Made>({ bytes, from, to, save, load }, { transfer: [bytes], starting: (f, l) => progress(f * 0.6, l), limit: 180_000 })
   }
   progress(0.6, 'Laying out the pages')
   try {
     return (await go()).data
   } catch (e) {
+    // Waiting just as long a second time would not help.
+    if (/stopped responding/.test(String(e))) throw new Error('The Office engine got stuck on this file. It may be damaged. Open it in the app it was made with, save it again, then try that copy.')
     if (e instanceof Cancelled || e instanceof EngineDown || !/stopped|unexpectedly|abort|memory/i.test(String(e))) throw e
     // A crash leaves the engine unusable, so try once more with a fresh one.
     office.stop()

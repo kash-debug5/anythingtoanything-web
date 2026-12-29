@@ -22,8 +22,8 @@ const engines: Record<string, () => Promise<Engine>> = {
   'pdf-to-word': () => import('./faithful').then((m) => m.pdfToWord),
   'pdf-to-excel': () => import('./officeOut').then((m) => m.pdfToExcel),
   'pdf-to-powerpoint': () => import('./faithful').then((m) => m.pdfToPowerpoint),
-  'pdf-to-markdown': () => import('./markdown').then((m) => m.pdfToMarkdown),
-  'pdf-to-text': () => import('./officeOut').then((m) => m.pdfToText),
+  'pdf-to-markdown': () => import('./words').then((m) => m.pdfToMarkdown),
+  'pdf-to-text': () => import('./words').then((m) => m.pdfToText),
   'edit-pdf': () => import('./decorate').then((m) => m.placeMarks('edited')),
   'sign-pdf': () => import('./decorate').then((m) => m.placeMarks('signed')),
   'pdf-forms': () => import('./decorate').then((m) => m.fillForm),
@@ -45,7 +45,7 @@ export function explain(error: unknown): string {
   if (/encrypted|password/i.test(text) && !/^“|archive/.test(text)) return 'This PDF is locked. Unlock it with its password first, then try again.'
   if (/WinAnsi cannot encode/i.test(text)) return 'This form\'s font cannot show some of the letters you typed. Try them without accents or symbols.'
   if (/Failed to parse|No PDF header|Invalid PDF|Expected instance|Missing PDF/i.test(text)) return 'This PDF is damaged and could not be read. Try the Repair tool first.'
-  if (/dynamically imported module|Importing a module|Failed to fetch/i.test(text)) return 'Part of the app could not load. Check your connection, then try again.'
+  if (/dynamically imported module|Importing a module|Failed to fetch|expected magic word|Unexpected token '<'/i.test(text)) return 'Part of the app could not load. Check your connection, then try again.'
   return text || 'Something went wrong while processing this file.'
 }
 

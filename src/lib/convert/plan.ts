@@ -25,7 +25,7 @@ export function firstDownload(from: string, to: string): string | null {
   if (to === 'zip' && a !== 'archive') return null
   if (a === 'video' || a === 'audio' || b === 'video') return '12 MB'
   if (a === 'archive') return '1 MB'
-  if (a === 'image' && b === 'image') return '6 MB'
+  if (b === 'image' && (a === 'image' || (a === 'pdf' && !/^(jpg|png)$/.test(to)))) return '6 MB'
   return null
 }
 

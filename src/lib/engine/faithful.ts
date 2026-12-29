@@ -121,7 +121,7 @@ const xml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export const pdfToWord: Engine = async ({ items, options }, progress) => {
   const docx = await import('docx')
-  const { AlignmentType, BorderStyle, Column, ColumnBreak, Document, HeadingLevel, HorizontalPositionRelativeFrom, ImageRun, ImportedXmlComponent, LevelFormat, LineRuleType, Packer, Paragraph, SectionType, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, TextWrappingType, VerticalPositionRelativeFrom, WidthType } = docx
+  const { AlignmentType, BorderStyle, Column, ColumnBreak, Document, ExternalHyperlink, HeadingLevel, HorizontalPositionRelativeFrom, ImageRun, ImportedXmlComponent, LevelFormat, LineRuleType, Packer, Paragraph, SectionType, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, TextWrappingType, VerticalPositionRelativeFrom, WidthType } = docx
   const align = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT, justify: AlignmentType.JUSTIFIED }
   const exact = (pt: number) => ({ before: 0, after: 0, line: twips(Math.max(1, pt)), lineRule: LineRuleType.EXACT })
   const none = { style: BorderStyle.NONE, size: 0, color: 'auto' }
@@ -160,7 +160,7 @@ export const pdfToWord: Engine = async ({ items, options }, progress) => {
       const runs = b.lines.map((line, n) =>
         line.runs.map((r, i) => {
           const extra = Math.round(spacing(line) * 20)
-          return `<w:r><w:rPr><w:rFonts w:ascii="${xml(r.family)}" w:hAnsi="${xml(r.family)}" w:eastAsia="${xml(r.family)}" w:cs="${xml(r.family)}"/>${r.bold ? '<w:b/>' : ''}${r.italic ? '<w:i/>' : ''}<w:color w:val="${ink(r.color)}"/>${extra ? `<w:spacing w:val="${extra}"/>` : ''}${r.raise ? `<w:position w:val="${Math.round(r.raise * 2)}"/>` : ''}<w:sz w:val="${Math.max(2, Math.round(r.size * 2))}"/><w:szCs w:val="${Math.max(2, Math.round(r.size * 2))}"/></w:rPr>${n && !i ? '<w:br/>' : ''}<w:t xml:space="preserve">${xml(r.text)}</w:t></w:r>`
+          return `<w:r><w:rPr><w:rFonts w:ascii="${xml(r.family)}" w:hAnsi="${xml(r.family)}" w:eastAsia="${xml(r.family)}" w:cs="${xml(r.family)}"/>${r.bold ? '<w:b/>' : ''}${r.italic ? '<w:i/>' : ''}<w:color w:val="${ink(r.color)}"/>${extra ? `<w:spacing w:val="${extra}"/>` : ''}${r.raise ? `<w:position w:val="${Math.round(r.raise * 2)}"/>` : ''}<w:sz w:val="${Math.max(2, Math.round(r.size * 2))}"/><w:szCs w:val="${Math.max(2, Math.round(r.size * 2))}"/></w:rPr>${n && !i ? '<w:br/>' : ''}<w:t xml:space="preserve">${xml(r.text)}</w:t></w:r>`.replace(/^.*$/s, (run) => (r.link ? `<w:fldSimple w:instr="${xml(` HYPERLINK "${r.link.replace(/"/g, '%22')}" `)}">${run}</w:fldSimple>` : run))
         }).join(''),
       ).join('')
       const side = b.align === 'justify' ? 'left' : b.align
@@ -255,7 +255,10 @@ export const pdfToWord: Engine = async ({ items, options }, progress) => {
         numbering: mark && !number ? { reference: 'bullets', level: 0 } : undefined,
         shading: panel ? { type: ShadingType.CLEAR, fill: ink(panel.color) } : undefined,
         spacing: height || b.lines.length === 1 ? { before: 0, after: 0, line: Math.max(180, Math.round((b.pitch / b.size / (height ?? 1.2)) * 240)), lineRule: LineRuleType.AUTO } : exact(b.pitch),
-        children: [...(number ? [new TextRun({ ...style(plain[0]), text: `${mark[1]}\t` })] : []), ...runs.map((x) => new TextRun({ ...style(x), text: x.text, break: x.stop ? 1 : undefined }))],
+        children: [...(number ? [new TextRun({ ...style(plain[0]), text: `${mark[1]}\t` })] : []), ...runs.map((x) => {
+          const words = new TextRun({ ...style(x), text: x.text, break: x.stop ? 1 : undefined })
+          return x.link ? new ExternalHyperlink({ link: x.link, children: [words] }) : words
+        })],
       })
     }
 
@@ -441,7 +444,7 @@ export const pdfToPowerpoint: Engine = async ({ items }, progress) => {
             b.lines.flatMap((line, n) =>
               line.runs.map((r, i) => ({
                 text: r.text,
-                options: { fontFace: r.family, fontSize: Math.round((r.raise ? line.size : r.size) * k * 10) / 10, superscript: (r.raise ?? 0) > 0 || undefined, subscript: (r.raise ?? 0) < 0 || undefined, bold: r.bold, italic: r.italic, color: ink(r.color), charSpacing: Math.round(spacing(line) * k * 100) / 100 || undefined, breakLine: false, softBreakBefore: n > 0 && !i },
+                options: { fontFace: r.family, fontSize: Math.round((r.raise ? line.size : r.size) * k * 10) / 10, superscript: (r.raise ?? 0) > 0 || undefined, subscript: (r.raise ?? 0) < 0 || undefined, bold: r.bold, italic: r.italic, color: ink(r.color), charSpacing: Math.round(spacing(line) * k * 100) / 100 || undefined, breakLine: false, softBreakBefore: n > 0 && !i, hyperlink: r.link ? { url: r.link } : undefined },
               })),
             ),
             { ...place({ x: left, y: b.y, w: b.w + spare * 2, h: b.h }), margin: 0, valign: 'top', wrap: false, align: b.align === 'justify' ? 'left' : b.align, lineSpacing: Math.round(b.pitch * k * 10) / 10, fit: 'none' },

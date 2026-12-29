@@ -32,6 +32,11 @@ const wait = (ms: number) => new Promise<never>((_, no) => setTimeout(() => no(n
 
 /** The newest service worker, running and in charge of this page's next load. */
 async function guard() {
+  // Where workers are switched off, none ever turns up, so there is no point in waiting long.
+  for (let n = 0; !(await navigator.serviceWorker.getRegistration()); n++) {
+    if (n > 20) throw new Error('No service worker')
+    await new Promise((go) => setTimeout(go, 200))
+  }
   const ready = await navigator.serviceWorker.ready
   await ready.update().catch(() => {})
   const next = ready.installing ?? ready.waiting

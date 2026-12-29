@@ -5,10 +5,9 @@ import { defaultOptions, toolById, toolFor, tools } from '../src/data/tools'
 import { blankJob, explain, runTool } from '../src/lib/engine'
 import { diffText } from '../src/lib/engine/compare'
 import { view } from '../src/lib/engine/core'
-import { toMarkdown } from '../src/lib/engine/markdown'
-import { columnsOf, rankHeadings, type Part } from '../src/lib/engine/officeOut'
+import { columnsOf } from '../src/lib/engine/officeOut'
 import { bytes } from '../src/lib/format'
-import { markLink } from '../src/lib/pdfjs'
+import { wordsUnder } from '../src/lib/pdfjs'
 import { chunks, formatPages, parsePages } from '../src/lib/ranges'
 import type { Item, Options } from '../src/types'
 
@@ -113,17 +112,10 @@ describe('text tools', () => {
     expect(diffText('the red door', 'the blue door').changes).toBe(1)
     expect(diffText('same', 'same').changes).toBe(0)
   })
-  it('writes headings, lists, tables and links as Markdown', () => {
-    const p = (text: string, level: 0 | 1 | 2 = 0, bold = false) => ({ text, level, bold, size: 10 })
-    const linked = markLink('Read the seed guide today', 9 / 25, 19 / 25, 0)
-    const md = toMarkdown([p('Seeds', 1), p('A * B_c'), p('• One'), p('• Two'), { table: [['Name', 'Lent'], ['Bean', 'a|b']], head: true }, p(linked)], ['https://example.com/a(b)'])
-    expect(md).toBe('# Seeds\n\nA \\* B\\_c\n\n- One\n- Two\n\n| Name | Lent |\n| --- | --- |\n| Bean | a\\|b |\n\nRead the [seed guide](https://example.com/a%28b%29) today')
-  })
-  it('ranks headings by size across all pages', () => {
-    const p = (text: string, size: number): Part => ({ text, size, bold: false, level: 0 })
-    const pages = [[p('Report', 26), p('Body text that is long enough to be the usual size.', 11)], [p('Section', 16), p('More body text on the second page of it.', 11), p('Detail', 14)]]
-    rankHeadings(pages)
-    expect(pages.flat().map((x) => 'level' in x && x.level)).toEqual([1, 0, 2, 0, 3])
+  it('settles a link on whole words', () => {
+    const text = 'Read the seed guide today'
+    expect(text.slice(...wordsUnder(text, 9 / 25, 19 / 25))).toBe('seed guide')
+    expect(text.slice(...wordsUnder(text, 10 / 25, 17 / 25))).toBe('seed guide')
   })
   it('groups table cells into columns', () => {
     const cols = columnsOf([[{ x: 10, end: 60 }, { x: 100, end: 140 }], [{ x: 10, end: 40 }, { x: 120, end: 141 }]])
