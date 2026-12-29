@@ -15,13 +15,13 @@ const engines: Record<string, () => Promise<Engine>> = {
   'repair-pdf': () => import('./optimize').then((m) => m.repair),
   'ocr-pdf': () => import('./optimize').then((m) => m.ocr),
   'pdf-to-pdfa': () => import('./optimize').then((m) => m.toPdfA),
-  'word-to-pdf': () => import('./officeIn').then((m) => m.wordToPdf),
-  'excel-to-pdf': () => import('./officeIn').then((m) => m.excelToPdf),
-  'powerpoint-to-pdf': () => import('./officeIn').then((m) => m.powerpointToPdf),
-  'html-to-pdf': () => import('./officeIn').then((m) => m.htmlToPdf),
-  'pdf-to-word': () => import('./officeOut').then((m) => m.pdfToWord),
+  'word-to-pdf': () => import('./officeIn').then((m) => m.toPdf),
+  'excel-to-pdf': () => import('./officeIn').then((m) => m.toPdf),
+  'powerpoint-to-pdf': () => import('./officeIn').then((m) => m.toPdf),
+  'html-to-pdf': () => import('./officeIn').then((m) => m.toPdf),
+  'pdf-to-word': () => import('./faithful').then((m) => m.pdfToWord),
   'pdf-to-excel': () => import('./officeOut').then((m) => m.pdfToExcel),
-  'pdf-to-powerpoint': () => import('./officeOut').then((m) => m.pdfToPowerpoint),
+  'pdf-to-powerpoint': () => import('./faithful').then((m) => m.pdfToPowerpoint),
   'pdf-to-markdown': () => import('./markdown').then((m) => m.pdfToMarkdown),
   'pdf-to-text': () => import('./officeOut').then((m) => m.pdfToText),
   'edit-pdf': () => import('./decorate').then((m) => m.placeMarks('edited')),
@@ -41,7 +41,8 @@ const engines: Record<string, () => Promise<Engine>> = {
 /** Turns library errors into something a person can act on. */
 export function explain(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error)
-  if (/encrypted|password/i.test(text)) return 'This PDF is locked. Unlock it with its password first, then try again.'
+  if (/out of memory|allocation failed|Array buffer allocation|Invalid array length/i.test(text)) return 'This file needs more memory than the browser can give. Close other tabs, or try it on a computer.'
+  if (/encrypted|password/i.test(text) && !/^“/.test(text)) return 'This PDF is locked. Unlock it with its password first, then try again.'
   if (/WinAnsi cannot encode/i.test(text)) return 'This form\'s font cannot show some of the letters you typed. Try them without accents or symbols.'
   if (/Failed to parse|No PDF header|Invalid PDF|Expected instance|Missing PDF/i.test(text)) return 'This PDF is damaged and could not be read. Try the Repair tool first.'
   if (/dynamically imported module|Importing a module|Failed to fetch/i.test(text)) return 'Part of the app could not load. Check your connection, then try again.'

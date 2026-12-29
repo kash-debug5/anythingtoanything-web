@@ -91,32 +91,36 @@ export const guides: Record<string, Guide> = {
     title: 'How to turn images into a PDF',
     steps: ['Choose your images.', 'Drag them into page order, then set the page size and margin.', 'Select Convert to PDF and download.'],
     questions: [
-      ['Which image types work?', 'JPG, PNG, WebP, GIF, BMP and AVIF. HEIC photos work in browsers that can open them, such as Safari.'],
+      ['Which image types work?', 'JPG, PNG, HEIC from iPhones, WebP, TIFF, GIF, BMP, AVIF, SVG, Photoshop and camera RAW files, and more.'],
+      ['Do my photos lose quality?', 'No. JPG and PNG images go into the PDF exactly as they are. Other types are changed as little as possible, at full size.'],
       ['Can I get one PDF for each image?', 'Yes. Turn off “Put all images in one PDF”.'],
     ],
   },
   'word-to-pdf': {
     title: 'How to convert Word to PDF',
-    steps: ['Choose one or more DOCX files.', 'Set the page size and orientation.', 'Select Convert to PDF and download.'],
+    steps: ['Choose one or more Word files: DOCX, DOC, ODT or RTF.', 'Put them in the order you like. Page size and margins come from the document.', 'Select Convert to PDF and download.'],
     questions: [
-      ['Will it look exactly like Word?', 'Headings, lists, tables, images and emphasis are kept. Custom fonts, columns and floating objects are simplified.'],
-      ['Do older .doc files work?', 'No. Open the file in Word or a similar app and save it as DOCX first.'],
+      ['Will it look exactly like Word?', 'Very nearly. Fonts, columns, tables, pictures, headers and page numbers are kept. Where a font is not free to use, a lookalike with the same widths takes its place, so a line can break differently here and there.'],
+      ['Do older .doc files work?', 'Yes. So do ODT files from LibreOffice and RTF files.'],
+      ['Does it need a download?', 'Nothing to install. The first conversion fetches about 78 MB into your browser, which keeps it. After that it starts quickly and works without a connection.'],
     ],
   },
   'powerpoint-to-pdf': {
     title: 'How to convert PowerPoint to PDF',
-    steps: ['Choose one or more PPTX files.', 'Select Convert to PDF.', 'Download a PDF with one page for each slide.'],
+    steps: ['Choose one or more presentations: PPTX, PPT or ODP.', 'Select Convert to PDF.', 'Download a PDF with one page for each slide.'],
     questions: [
-      ['What is kept from my slides?', 'Text and pictures, where they sit on each slide. Themes, tables, charts and animations are left out.'],
-      ['I need an exact copy. What should I do?', 'Export the PDF from PowerPoint itself, then use ATA to merge, compress or protect it.'],
+      ['What is kept from my slides?', 'Themes, text, pictures, tables, shapes and charts, where they sit on each slide. Animations, sound and video are left out, because a PDF page stands still.'],
+      ['Are speaker notes included?', 'No. The PDF holds the slides only.'],
+      ['Does it need a download?', 'Nothing to install. The first conversion fetches about 78 MB into your browser, which keeps it. After that it starts quickly and works without a connection.'],
     ],
   },
   'excel-to-pdf': {
     title: 'How to convert Excel to PDF',
-    steps: ['Choose one or more XLSX files.', 'Set the page size. Landscape suits wide sheets.', 'Select Convert to PDF and download.'],
+    steps: ['Choose one or more spreadsheets: XLSX, XLS, ODS or CSV.', 'For wide tables, turn on “Fit each sheet on one page”.', 'Select Convert to PDF and download.'],
     questions: [
-      ['Are all sheets included?', 'Yes. Every sheet becomes a table in the PDF.'],
-      ['What is left out?', 'Charts and cell colours.'],
+      ['Are all sheets included?', 'Yes, one after the other. Colours, borders and charts are kept.'],
+      ['Why do some cells show ###### in Excel but not here?', 'That sign means a column is too narrow for its number. ATA widens such columns before it makes the PDF.'],
+      ['Does it need a download?', 'Nothing to install. The first conversion fetches about 78 MB into your browser, which keeps it. After that it starts quickly and works without a connection.'],
     ],
   },
   'html-to-pdf': {
@@ -124,7 +128,8 @@ export const guides: Record<string, Guide> = {
     steps: ['Save the web page from your browser as an .html file, then choose it here.', 'Set the page size and orientation.', 'Select Convert to PDF and download.'],
     questions: [
       ['Can I paste a web address?', 'No. ATA has no server to fetch pages with, so it works from a saved file.'],
-      ['Will it look like the website?', 'No. The content is kept in a clean reading layout, without the page\'s own styling.'],
+      ['Will it look like the website?', 'Close to it, but not the same. Colours, boxes, columns and tables are kept and fitted to the page. Pictures that the page loads from the internet are left out, because ATA opens no connections for your file.'],
+      ['Does it need a download?', 'Nothing to install. The first conversion fetches about 78 MB into your browser, which keeps it. After that it starts quickly and works without a connection.'],
     ],
   },
   'pdf-to-jpg': {
@@ -137,9 +142,10 @@ export const guides: Record<string, Guide> = {
   },
   'pdf-to-word': {
     title: 'How to convert a PDF to Word',
-    steps: ['Choose one or more PDFs.', 'Select Convert to Word.', 'Download the DOCX and edit it.'],
+    steps: ['Choose one or more PDFs.', 'Pick a layout. Automatic suits most files.', 'Select Convert to Word, then download the DOCX and edit it.'],
     questions: [
-      ['Why does the layout look simpler?', 'A PDF stores where each letter sits, not paragraphs. ATA rebuilds paragraphs, headings and simple tables from those positions.'],
+      ['Will it look like the PDF?', 'Very close. Fonts, sizes, colours, pictures, lines and tables are kept. Pages with a complex layout use text boxes, so that everything stays where it was.'],
+      ['Which layout is best for editing?', '“Easy to edit” gives normal paragraphs that flow from page to page. “Looks the same” keeps every page as it was.'],
       ['Can I convert a scan?', 'Run OCR PDF on it first. Without that, scanned pages go into the Word file as pictures.'],
     ],
   },
@@ -147,8 +153,8 @@ export const guides: Record<string, Guide> = {
     title: 'How to convert a PDF to PowerPoint',
     steps: ['Choose one or more PDFs.', 'Select Convert to PowerPoint.', 'Download a PPTX with one slide for each page.'],
     questions: [
-      ['Can I edit the text on the slides?', 'No. Each page is placed as a sharp image, so it looks the same but its words are part of the picture.'],
-      ['How do I get text I can edit?', 'Use PDF to Word or PDF to text, then paste what you need into your slides.'],
+      ['Can I edit the text on the slides?', 'Yes. Words become text boxes in the same place, with their fonts and colours, and pictures become pictures you can move.'],
+      ['What about scanned pages?', 'They are placed as pictures. Run OCR PDF first if you need the words.'],
     ],
   },
   'pdf-to-excel': {

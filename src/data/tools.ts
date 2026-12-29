@@ -1,4 +1,5 @@
 import type { FileKind, Job, Options } from '../types'
+import { formatById, formatOfName, formats, wordLayout } from './formats'
 
 export type CategoryId = 'organize' | 'optimize' | 'to-pdf' | 'from-pdf' | 'edit' | 'security' | 'insights'
 
@@ -44,6 +45,8 @@ export interface Tool {
   accept: FileKind
   /** Label printed on the tool's icon, or a lucide glyph name handled by ToolIcon. */
   glyph: string
+  /** A paper colour of its own, instead of the one its label or category has. */
+  stock?: string
   multiple?: boolean
   min?: number
   workspace: Workspace
@@ -184,31 +187,31 @@ export const tools: Tool[] = [
   },
   {
     id: 'word-to-pdf', name: 'Word to PDF', category: 'to-pdf', accept: 'word', glyph: 'W', multiple: true, workspace: 'files',
-    blurb: 'Convert DOCX documents to easy-to-read PDFs.',
+    blurb: 'Convert Word documents to PDF, with fonts and layout in place.',
     action: 'Convert to PDF', busy: 'Laying out your document', done: 'Your document is now a PDF',
-    hint: 'Keeps headings, lists, tables, images and emphasis. Custom fonts, columns and floating objects are simplified.',
-    fields: pageSetup, check: need(1, 'document'), next: ['compress-pdf', 'merge-pdf', 'sign-pdf', 'protect-pdf'], words: 'docx doc microsoft', chain: true,
+    hint: 'Takes DOCX, DOC, ODT and RTF. Pages keep the size and margins set in the document.',
+    check: need(1, 'document'), next: ['compress-pdf', 'merge-pdf', 'sign-pdf', 'protect-pdf'], words: 'docx doc odt rtf microsoft', chain: true,
   },
   {
     id: 'powerpoint-to-pdf', name: 'PowerPoint to PDF', category: 'to-pdf', accept: 'powerpoint', glyph: 'P', multiple: true, workspace: 'files',
-    blurb: 'Turn PPTX slides into a PDF, one page per slide.',
+    blurb: 'Turn slides into a PDF, one page per slide.',
     action: 'Convert to PDF', busy: 'Laying out your slides', done: 'Your slides are now a PDF',
-    hint: 'Places each slide\'s text and pictures where they sit on the slide. Themes, tables, charts and animations are left out.',
-    check: need(1, 'presentation'), next: ['compress-pdf', 'merge-pdf', 'page-numbers', 'pdf-to-jpg'], words: 'pptx slides deck', chain: true,
+    hint: 'Takes PPTX, PPT and ODP. Themes, tables and charts look as they do on the slide. Animations are left out.',
+    check: need(1, 'presentation'), next: ['compress-pdf', 'merge-pdf', 'page-numbers', 'pdf-to-jpg'], words: 'pptx ppt odp slides deck', chain: true,
   },
   {
     id: 'excel-to-pdf', name: 'Excel to PDF', category: 'to-pdf', accept: 'excel', glyph: 'X', multiple: true, workspace: 'files',
-    blurb: 'Turn XLSX sheets into clean, printable tables.',
+    blurb: 'Turn spreadsheets into clean, printable pages.',
     action: 'Convert to PDF', busy: 'Laying out your sheets', done: 'Your sheets are now a PDF',
-    hint: 'Every sheet becomes a table. Charts and cell colours are left out.',
-    fields: pageSetup.map((f) => (f.key === 'orientation' ? ({ ...f, value: 'landscape' } as Field) : f)),
-    check: need(1, 'spreadsheet'), next: ['compress-pdf', 'merge-pdf', 'page-numbers', 'protect-pdf'], words: 'xlsx sheet table', chain: true,
+    hint: 'Takes XLSX, XLS, ODS and CSV. Colours, charts and page settings are kept, and narrow columns are widened so numbers show.',
+    fields: [{ key: 'onePage', label: 'Fit each sheet on one page', type: 'toggle', value: false, help: 'Good for wide tables. The page grows to fit the sheet.' }],
+    check: need(1, 'spreadsheet'), next: ['compress-pdf', 'merge-pdf', 'page-numbers', 'protect-pdf'], words: 'xlsx xls ods csv sheet table', chain: true,
   },
   {
     id: 'html-to-pdf', name: 'HTML to PDF', category: 'to-pdf', accept: 'html', glyph: 'HTML', multiple: true, workspace: 'files',
-    blurb: 'Turn a saved web page into a readable PDF.',
+    blurb: 'Turn a saved web page into a PDF.',
     action: 'Convert to PDF', busy: 'Laying out your page', done: 'Your page is now a PDF',
-    hint: 'Works with saved .html files. The content is kept in a clean reading layout, without the page\'s own styling.',
+    hint: 'Works with saved .html files. Pictures that the page loads from the internet are left out.',
     fields: pageSetup, check: need(1, 'HTML file'), next: ['compress-pdf', 'merge-pdf', 'page-numbers'], words: 'web page site url', chain: true,
   },
 
@@ -225,17 +228,17 @@ export const tools: Tool[] = [
   },
   {
     id: 'pdf-to-word', name: 'PDF to Word', category: 'from-pdf', accept: 'pdf', glyph: 'W', multiple: true, workspace: 'files',
-    blurb: 'Get the text of a PDF as an editable DOCX.',
+    blurb: 'Turn a PDF into a Word document you can edit.',
     action: 'Convert to Word', busy: 'Rebuilding paragraphs', done: 'Your Word file is ready',
-    hint: 'Rebuilds paragraphs, headings and simple tables from the text. Pages with no text are placed as images. Run OCR first on scans.',
-    check: need(1, 'PDF'), next: ['word-to-pdf'], words: 'docx edit microsoft', chain: true,
+    hint: 'Keeps fonts, sizes, colours, pictures and tables. Scanned pages are placed as images, so run OCR on them first to get text.',
+    fields: [wordLayout], check: need(1, 'PDF'), next: ['word-to-pdf'], words: 'docx edit microsoft', chain: true,
   },
   {
     id: 'pdf-to-powerpoint', name: 'PDF to PowerPoint', category: 'from-pdf', accept: 'pdf', glyph: 'P', multiple: true, workspace: 'files',
-    blurb: 'Turn each page into a full-size PPTX slide.',
+    blurb: 'Turn each page into a slide you can edit.',
     action: 'Convert to PowerPoint', busy: 'Building slides', done: 'Your slides are ready',
-    hint: 'Pages are placed as sharp images, so they look the same but their text is not editable.',
-    check: need(1, 'PDF'), next: ['powerpoint-to-pdf'], words: 'pptx slides deck', chain: true,
+    hint: 'Words become text boxes and pictures stay pictures, each where it was on the page. Scanned pages are placed as images.',
+    check: need(1, 'PDF'), next: ['powerpoint-to-pdf'], words: 'pptx ppt odp slides deck', chain: true,
   },
   {
     id: 'pdf-to-excel', name: 'PDF to Excel', category: 'from-pdf', accept: 'pdf', glyph: 'X', multiple: true, workspace: 'files',
@@ -386,12 +389,17 @@ export const toolById = new Map(tools.map((t) => [t.id, t]))
 export const defaultOptions = (tool: Tool): Options =>
   Object.fromEntries((tool.fields ?? []).map((f) => [f.key, f.type === 'ranges' ? [{ from: 1, to: 1 }] : f.value]))
 
+const kinds: Record<Exclude<FileKind, 'image'>, string[]> = { pdf: ['pdf'], word: ['docx', 'doc', 'odt', 'rtf'], excel: ['xlsx', 'xls', 'xlsb', 'ods', 'csv', 'tsv'], powerpoint: ['pptx', 'ppt', 'odp'], html: ['html'] }
+const kindById = new Map(Object.entries(kinds).flatMap(([kind, ids]) => ids.map((id) => [id, kind as FileKind] as const)))
+for (const x of formats) if (x.group === 'image' && x.id !== 'emf') kindById.set(x.id, 'image')
+const endings = (kind: FileKind) => [...kindById].filter(([, k]) => k === kind).flatMap(([id]) => formatById.get(id)!.ext.map((e) => `.${e}`)).join()
+
 export const acceptAttr: Record<FileKind, string> = {
   pdf: 'application/pdf,.pdf',
-  image: 'image/*',
-  word: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  excel: '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  powerpoint: '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  image: `image/*,${endings('image')}`,
+  word: `${endings('word')},application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword`,
+  excel: `${endings('excel')},application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv`,
+  powerpoint: `${endings('powerpoint')},application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint`,
   html: '.html,.htm,text/html',
 }
 
@@ -405,30 +413,15 @@ export const kindName: Record<FileKind, [one: string, many: string]> = {
 }
 
 export function kindOf(file: File): FileKind | null {
-  const ext = file.name.toLowerCase().split('.').pop() ?? ''
-  if (ext === 'pdf' || file.type === 'application/pdf') return 'pdf'
-  if (file.type.startsWith('image/') && file.type !== 'image/svg+xml') return 'image'
-  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif'].includes(ext)) return 'image'
-  if (ext === 'docx') return 'word'
-  if (ext === 'xlsx') return 'excel'
-  if (ext === 'pptx') return 'powerpoint'
-  if (ext === 'html' || ext === 'htm') return 'html'
-  return null
+  const known = kindById.get(formatOfName(file.name) ?? '')
+  if (known) return known
+  if (file.type === 'application/pdf') return 'pdf'
+  // A photo shared from a phone can arrive without a file ending.
+  return !file.name.includes('.') && file.type.startsWith('image/') ? 'image' : null
 }
 
-/** Formats offered by the "Convert X to Y" picker, as [from, to, tool]. */
-export const conversions: [from: string, to: string, tool: string][] = [
-  ['PDF', 'Word', 'pdf-to-word'],
-  ['PDF', 'Excel', 'pdf-to-excel'],
-  ['PDF', 'PowerPoint', 'pdf-to-powerpoint'],
-  ['PDF', 'JPG', 'pdf-to-jpg'],
-  ['PDF', 'Text', 'pdf-to-text'],
-  ['PDF', 'Markdown', 'pdf-to-markdown'],
-  ['PDF', 'PDF/A', 'pdf-to-pdfa'],
-  ['Word', 'PDF', 'word-to-pdf'],
-  ['Excel', 'PDF', 'excel-to-pdf'],
-  ['PowerPoint', 'PDF', 'powerpoint-to-pdf'],
-  ['JPG', 'PDF', 'jpg-to-pdf'],
-  ['HTML', 'PDF', 'html-to-pdf'],
-  ['Paper', 'PDF', 'scan-to-pdf'],
-]
+/** Pairs of formats that a PDF tool covers, with its extra settings. */
+export const toolFor = new Map([
+  ['pdf>docx', 'pdf-to-word'], ['pdf>xlsx', 'pdf-to-excel'], ['pdf>pptx', 'pdf-to-powerpoint'], ['pdf>jpg', 'pdf-to-jpg'], ['pdf>txt', 'pdf-to-text'], ['pdf>md', 'pdf-to-markdown'], ['pdf>pdfa', 'pdf-to-pdfa'],
+  ['docx>pdf', 'word-to-pdf'], ['xlsx>pdf', 'excel-to-pdf'], ['pptx>pdf', 'powerpoint-to-pdf'], ['jpg>pdf', 'jpg-to-pdf'], ['html>pdf', 'html-to-pdf'], ['paper>pdf', 'scan-to-pdf'],
+])

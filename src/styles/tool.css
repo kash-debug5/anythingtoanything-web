@@ -1722,3 +1722,126 @@ input[type='color'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Convert */
+.pick-pair {
+  position: relative;
+  background: linear-gradient(90deg, var(--from) 50%, var(--to) 0);
+}
+.pick-sheet {
+  position: relative;
+  width: clamp(128px, 15vw, 188px);
+  aspect-ratio: 300 / 390;
+  --seam: 50%;
+  filter: drop-shadow(0 2px 3px rgb(21 23 58 / 0.16)) drop-shadow(0 16px 26px rgb(21 23 58 / 0.2));
+}
+.pick-sheet::after {
+  content: '';
+  position: absolute;
+  top: -5%;
+  bottom: -5%;
+  left: 50%;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 4px;
+  background: var(--pen);
+}
+.pick-pair .fs-from {
+  clip-path: inset(0 50% 0 0);
+}
+.pick-pair .fs-to {
+  clip-path: inset(0 0 0 50%);
+}
+.pick-pair h1 {
+  font-size: clamp(40px, 7vw, 96px);
+}
+.side-pair {
+  background: linear-gradient(100deg, var(--from) 50%, var(--to) 50.4%);
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 6px;
+}
+.tab {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 8px;
+  background: var(--stock);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  font-weight: 650;
+  font-size: 15px;
+  cursor: pointer;
+}
+.tab input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tab:has(:checked) {
+  background: var(--ink);
+  color: #fff;
+}
+.tab:has(:focus-visible),
+.tab-more:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: -5px;
+}
+.tab-more {
+  background: var(--bg);
+}
+.tab-more:hover {
+  background: #e3e5ee;
+}
+.thumb-blank b {
+  font-size: calc(15cqw * var(--long, 1));
+}
+.busy-stop {
+  margin-top: var(--s4);
+}
+.player video {
+  width: 100%;
+  max-height: 520px;
+  border-radius: 14px;
+  background: var(--ink);
+}
+.player audio {
+  width: min(100%, 560px);
+}
+
+/* Every format */
+.wall > p {
+  margin-top: var(--s2);
+}
+.wall-row {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: var(--s4);
+  align-items: start;
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.wall-row h3 {
+  padding-top: 10px;
+  font-size: 17px;
+}
+.wall-row ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  .wall-row {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  .wall-row h3 {
+    padding: 0;
+  }
+}

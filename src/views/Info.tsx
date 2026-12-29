@@ -1,9 +1,12 @@
-import { Trash2, Workflow } from 'lucide-react'
+import { ArrowLeftRight, Trash2, Workflow } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { Link } from '../components/Link'
 import { Prose } from '../components/Prose'
 import { ToolIcon } from '../components/ToolIcon'
 import { stockStyle } from '../components/ToolCard'
 import { articles, pricing, questions } from '../data/content'
+import { nameOf } from '../data/formats'
+import { stockFor } from '../data/stocks'
 import { toolById } from '../data/tools'
 import { bytes, count } from '../lib/format'
 import { history, profile, workflows } from '../lib/store'
@@ -132,11 +135,12 @@ export function Me() {
               {jobs.map((j) => {
                 const tool = toolById.get(j.tool)
                 const flow = flows.find((f) => `run-${f.id}` === j.tool)
+                const made = j.tool.startsWith('convert:') && j.tool.slice(8)
                 return (
-                  <li key={j.id} style={tool && stockStyle(tool)}>
-                    {tool ? <ToolIcon tool={tool} size={36} /> : <Workflow size={30} strokeWidth={1.75} aria-hidden="true" />}
+                  <li key={j.id} style={tool ? stockStyle(tool) : made ? ({ '--stock': stockFor(made) } as CSSProperties) : undefined}>
+                    {tool ? <ToolIcon tool={tool} size={36} /> : made ? <i className="swap-dot" aria-hidden="true"><ArrowLeftRight size={18} /></i> : <Workflow size={30} strokeWidth={1.75} aria-hidden="true" />}
                     <span>
-                      <b>{tool?.name ?? flow?.name ?? 'Workflow'}</b>
+                      <b>{tool?.name ?? (made ? `Convert to ${nameOf(made)}` : (flow?.name ?? 'Workflow'))}</b>
                       <small>{j.files.join(', ')}</small>
                     </span>
                     <small>

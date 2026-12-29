@@ -1,7 +1,7 @@
 import { PDFDocument, degrees } from '@cantoo/pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { stockOf } from '../src/data/stocks'
-import { conversions, defaultOptions, toolById, tools } from '../src/data/tools'
+import { defaultOptions, toolById, toolFor, tools } from '../src/data/tools'
 import { blankJob, explain, runTool } from '../src/lib/engine'
 import { diffText } from '../src/lib/engine/compare'
 import { view } from '../src/lib/engine/core'
@@ -134,7 +134,7 @@ describe('text tools', () => {
 describe('tool list', () => {
   it('only points to tools that exist', () => {
     for (const t of tools) for (const id of t.next) expect(toolById.has(id), `${t.id} -> ${id}`).toBe(true)
-    for (const [, , id] of conversions) expect(toolById.has(id)).toBe(true)
+    for (const id of toolFor.values()) expect(toolById.has(id)).toBe(true)
   })
   it('gives every tool a paper colour', () => tools.forEach((t) => expect(stockOf(t)).toMatch(/^var\(--/)))
   it('explains library errors in plain words', () => {

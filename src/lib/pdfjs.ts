@@ -16,6 +16,8 @@ export const openBytes = (data: Uint8Array, password?: string) =>
     standardFontDataUrl: vendor('standard_fonts'),
     wasmUrl: vendor('wasm'),
     iccUrl: vendor('iccs'),
+    // Font names, which tell bold from regular and let converted files keep their fonts.
+    fontExtraProperties: true,
   }).promise
 
 /** Opens an item's PDF once and keeps it until closeDoc. */
@@ -42,11 +44,11 @@ export function closeDoc(id: string) {
 export const isPasswordError = (e: unknown) => (e as Error)?.name === 'PasswordException'
 
 /** Draws a page. `scale` 1 is 72 dpi. */
-export async function renderPage(doc: Doc, index: number, scale: number, forms = true): Promise<HTMLCanvasElement> {
+export async function renderPage(doc: Doc, index: number, scale: number, forms = true, most = 16_000_000): Promise<HTMLCanvasElement> {
   const page = await doc.getPage(index + 1)
   // Browsers refuse canvases past about 16 megapixels on phones.
   const base = page.getViewport({ scale })
-  const limit = Math.min(1, Math.sqrt(16_000_000 / (base.width * base.height)))
+  const limit = Math.min(1, Math.sqrt(most / (base.width * base.height)))
   const viewport = limit < 1 ? page.getViewport({ scale: scale * limit }) : base
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(viewport.width))

@@ -1,9 +1,12 @@
 import { ArrowRight, Camera, Download, Search, Workflow as Flow } from 'lucide-react'
 import { useState } from 'react'
 import { Converter } from '../components/Converter'
+import { PairLink } from '../components/ConvertPick'
 import { searchTools } from '../components/Finder'
 import { Link } from '../components/Link'
 import { ToolCard } from '../components/ToolCard'
+import { formats } from '../data/formats'
+import { topPairs } from '../data/pairs'
 import { tools, type CategoryId } from '../data/tools'
 import { useInstall } from '../lib/install'
 
@@ -33,9 +36,19 @@ export function Home() {
     <>
       <Converter />
 
+      <section className="wrap popular" aria-labelledby="popular-title">
+        <h2 id="popular-title" className="display">Popular conversions</h2>
+        <div className="pairs">
+          {topPairs.map((slug) => (
+            <PairLink key={slug} slug={slug} />
+          ))}
+          <Link to="convert" className="pair pair-all">All {formats.length} formats</Link>
+        </div>
+      </section>
+
       <section className="wrap tools-section" aria-labelledby="tools-title">
         <div className="tools-head">
-          <h2 id="tools-title" className="display">Pick a job</h2>
+          <h2 id="tools-title" className="display">Work on a PDF</h2>
           <label className="search">
             <Search size={18} aria-hidden="true" />
             <span className="sr">Filter tools</span>

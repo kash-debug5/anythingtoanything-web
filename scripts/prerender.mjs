@@ -4,12 +4,14 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
-const { factsFor, isTool, metaFor, pageRoutes, render } = await import(pathToFileURL(resolve('dist-ssr/entry-server.js')).href)
+const { factsFor, isConvert, isTool, metaFor, pageRoutes, render } = await import(pathToFileURL(resolve('dist-ssr/entry-server.js')).href)
 const template = await readFile('dist/index.html', 'utf8')
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).href.replace(/\/?$/, '/') : null
 
 // Tool pages need this file at once, so the browser is told about it early.
-const toolCode = (await readdir('dist/assets')).find((f) => /^ToolView-.*\.js$/.test(f))
+const files = await readdir('dist/assets')
+const toolCode = files.find((f) => /^ToolView-.*\.js$/.test(f))
+const convertCode = files.find((f) => /^ConvertView-.*\.js$/.test(f))
 const assets = template.match(/src="([^"]*\/assets\/)/)[1]
 
 const text = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -32,6 +34,7 @@ function page(route, { empty = false } = {}) {
     site && '<meta property="og:image:alt" content="Turn PDF into Word: a sheet of paper that is half PDF, half Word" />',
     '<meta name="twitter:card" content="summary_large_image" />',
     toolCode && isTool(route) && `<link rel="modulepreload" crossorigin href="${assets}${toolCode}" />`,
+    convertCode && isConvert(route) && `<link rel="modulepreload" crossorigin href="${assets}${convertCode}" />`,
     facts && `<script type="application/ld+json">${JSON.stringify(facts).replace(/</g, '\\u003c')}</script>`,
   ].filter(Boolean)
   const put = { '<!--page-->': head.join('\n    ') }

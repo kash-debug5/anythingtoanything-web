@@ -11,8 +11,10 @@ import './styles/tool.css'
 import './styles/pages.css'
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
-import { App, loadToolView } from './App'
+import { App, isConvert, loadConvertView, loadToolView } from './App'
 import { toolById } from './data/tools'
+import { resume } from './lib/convert/isolate'
+import { giveFiles } from './lib/store'
 import { base, hrefFor, routeFrom } from './lib/router'
 
 // Links from the app version look like /#merge-pdf. Send them to the real page.
@@ -36,9 +38,12 @@ function start() {
   }
 }
 
-if (toolById.has(route)) loadToolView().then(start, start)
+// A job that needed this page to load again goes on where it was.
+const waiting = resume(route).then((job) => job && giveFiles(job.files, job))
+const view = toolById.has(route) || route.startsWith('run-') ? loadToolView() : isConvert(route) ? loadConvertView() : null
+if (view) Promise.all([view, waiting]).then(start, start)
 else start()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register(`${base}sw.js`).catch(() => {}))
+  addEventListener('load', () => navigator.serviceWorker.register(`${base}sw.js`, { updateViaCache: 'none' }).catch(() => {}))
 }

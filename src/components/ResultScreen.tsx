@@ -1,6 +1,6 @@
-import { ArrowLeft, Check, Copy, Download, FileArchive, Lock, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, Check, Copy, Download, FileArchive, Lock, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { formatStock } from '../data/stocks'
+import { endingOf, formatById, formatOfName } from '../data/formats'
 import { kindOf, toolById, type Tool } from '../data/tools'
 import { bytes, count, stem } from '../lib/format'
 import { inspect, makeItem } from '../lib/items'
@@ -8,7 +8,7 @@ import { closeDoc } from '../lib/pdfjs'
 import { navigate } from '../lib/router'
 import { giveFiles } from '../lib/store'
 import type { Item, Output, Result } from '../types'
-import { Thumb } from './Thumb'
+import { FileSheet, Thumb } from './Thumb'
 import { FileName } from './FileName'
 import { ToolIcon } from './ToolIcon'
 import { stockStyle } from './ToolCard'
@@ -18,8 +18,18 @@ export function save(blob: Blob, name: string) {
   const a = document.createElement('a')
   a.href = url
   a.download = name
+  // Installed apps ignore a link that is not on the page.
+  document.body.append(a)
   a.click()
+  a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/** "WebP" rather than "WEBP", but the plain ending for names such as "Camera RAW". */
+const downloadName = (file: string) => {
+  const ending = endingOf(file).toUpperCase()
+  const name = formatById.get(formatOfName(file) ?? '')?.name
+  return name?.toUpperCase() === ending ? name : ending
 }
 
 async function saveZip(outputs: Output[], name: string) {
@@ -36,10 +46,10 @@ async function saveZip(outputs: Output[], name: string) {
 
 function Preview({ output }: { output: Output }) {
   const [item, setItem] = useState<Item | null>(null)
+  const file = useMemo(() => new File([output.blob], output.name, { type: output.blob.type }), [output])
   useEffect(() => {
-    const file = new File([output.blob], output.name, { type: output.blob.type })
     const kind = kindOf(file)
-    if (!kind) return
+    if (kind !== 'pdf') return
     const made = makeItem(file, kind)
     let live = true
     inspect(made).then((p) => live && setItem({ ...made, ...p }))
@@ -47,7 +57,7 @@ function Preview({ output }: { output: Output }) {
       live = false
       closeDoc(made.id)
     }
-  }, [output])
+  }, [file])
   if (item?.state === 'locked') {
     return (
       <div className="thumb">
@@ -57,11 +67,29 @@ function Preview({ output }: { output: Output }) {
       </div>
     )
   }
-  if (!item) return <div className="thumb"><div className="thumb-blank paper"><b className="display">{output.name.split('.').pop()}</b></div></div>
-  return <Thumb item={item} />
+  return item ? <Thumb item={item} /> : <FileSheet file={file} format={formatOfName(output.name)} />
 }
 
-export function ResultScreen({ tool, result, onBack, onReset }: { tool: Tool; result: Result; onBack: () => void; onReset: () => void }) {
+/** Plays the result, so it can be checked before it is saved. Hidden where the browser cannot play the type. */
+function Player({ output }: { output: Output }) {
+  const [url, setUrl] = useState('')
+  const kind = formatById.get(formatOfName(output.name) ?? '')?.group
+  useEffect(() => {
+    if (kind !== 'video' && kind !== 'audio') return
+    const made = URL.createObjectURL(output.blob)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [output, kind])
+  if (!url) return null
+  return (
+    <section className="player">
+      <h2>{kind === 'video' ? 'Watch it' : 'Listen'}</h2>
+      {kind === 'video' ? <video src={url} controls playsInline preload="metadata" onError={() => setUrl('')} /> : <audio src={url} controls preload="metadata" onError={() => setUrl('')} />}
+    </section>
+  )
+}
+
+export function ResultScreen({ tool, result, onBack, onReset, onAgain }: { tool: Tool; result: Result; onBack: () => void; onReset: () => void; onAgain?: (files: File[]) => void }) {
   const { outputs, before, note, text } = result
   const [copied, setCopied] = useState(false)
   const [zipping, setZipping] = useState(false)
@@ -87,7 +115,7 @@ export function ResultScreen({ tool, result, onBack, onReset }: { tool: Tool; re
     <div className="result" style={stockStyle(tool)}>
       <section className="result-top">
         <div className="result-sheets" data-many={outputs.length > 1 || undefined} aria-hidden="true">
-          {outputs[0] ? <Preview output={outputs[0]} /> : <div className="thumb"><div className="thumb-blank paper" style={{ '--sheet': formatStock.Paper } as object} /></div>}
+          {outputs[0] ? <Preview output={outputs[0]} /> : <div className="thumb"><div className="thumb-blank paper" style={{ '--sheet': 'var(--aqua)' } as object} /></div>}
         </div>
         <div className="result-main">
           <h1 className="display">{tool.done}</h1>
@@ -109,7 +137,7 @@ export function ResultScreen({ tool, result, onBack, onReset }: { tool: Tool; re
             {outputs.length > 0 && (
               <button className="btn btn-main btn-big" onClick={download} disabled={zipping}>
                 {outputs.length > 1 ? <FileArchive size={24} /> : <Download size={24} />}
-                {zipping ? 'Packing files' : outputs.length > 1 ? `Download ${outputs.length} files` : `Download ${outputs[0].name.split('.').pop()!.toUpperCase()}`}
+                {zipping ? 'Packing files' : outputs.length > 1 ? `Download ${outputs.length} files` : `Download ${downloadName(outputs[0].name)}`}
               </button>
             )}
             <button className="btn btn-quiet result-side" onClick={onBack}>
@@ -128,6 +156,7 @@ export function ResultScreen({ tool, result, onBack, onReset }: { tool: Tool; re
       </section>
 
       <div className="wrap result-more">
+        {outputs.length === 1 && <Player output={outputs[0]} />}
         {text !== undefined && (
           <section className="text-out">
             <div className="text-head">
@@ -181,6 +210,21 @@ export function ResultScreen({ tool, result, onBack, onReset }: { tool: Tool; re
                 </button>
               ))}
             </div>
+          </section>
+        )}
+        {outputs.length > 0 && (
+          <section>
+            <h2>Turn {outputs.length === 1 ? 'it' : 'them'} into something else</h2>
+            <button
+              className="btn btn-quiet"
+              onClick={() => {
+                if (onAgain) return onAgain(next.files)
+                giveFiles(next.files)
+                navigate('convert')
+              }}
+            >
+              <ArrowLeftRight size={18} /> Pick another format
+            </button>
           </section>
         )}
         {outputs.length > 0 && (

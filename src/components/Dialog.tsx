@@ -6,8 +6,9 @@ export function Dialog({ title, onClose, children, className }: { title: string;
   useEffect(() => {
     const d = ref.current!
     if (!d.open) d.showModal()
-    // showModal() focuses the close button; start in the first field instead.
-    d.querySelector<HTMLElement>('.dlg-body input:not([type=hidden]), .dlg-body select, .dlg-body textarea')?.focus()
+    // showModal() focuses the close button; start in the first field instead. On a touch screen, a search field would bring up the keyboard.
+    const field = d.querySelector<HTMLElement>('.dlg-body input:not([type=hidden]), .dlg-body select, .dlg-body textarea')
+    if (!(field?.getAttribute('type') === 'search' && matchMedia('(pointer: coarse)').matches)) field?.focus()
     return () => d.close()
   }, [])
   return (

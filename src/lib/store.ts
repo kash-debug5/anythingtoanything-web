@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { Options } from '../types'
 
 /** A value kept in localStorage and shared by every component that uses the key. */
 function stored<T>(key: string, initial: T) {
@@ -61,11 +62,20 @@ export const workflows = stored<Workflow[]>('ata.workflows', [
 export const addHistory = (entry: Omit<HistoryEntry, 'id' | 'at'>) =>
   history.set([{ ...entry, id: crypto.randomUUID(), at: Date.now() }, ...history.get()].slice(0, 30))
 
-/** Files on their way from one screen to the next. Read once. */
-let handoff: File[] = []
-export const giveFiles = (files: File[]) => void (handoff = files)
+/** Files on their way from one screen to the next, with what is known about the job. Read once. */
+export interface Handoff {
+  files: File[]
+  /** The type to convert from and to, for the Convert screen. */
+  from?: string
+  to?: string
+  options?: Options
+  /** Start at once: the person already pressed the button. */
+  go?: boolean
+}
+let handoff: Handoff = { files: [] }
+export const giveFiles = (files: File[], more: Omit<Handoff, 'files'> = {}) => void (handoff = { ...more, files })
 export const takeFiles = () => {
-  const files = handoff
-  handoff = []
-  return files
+  const now = handoff
+  handoff = { files: [] }
+  return now
 }

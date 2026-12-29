@@ -1,4 +1,6 @@
+import { formats, pairOf } from './formats'
 import { guides } from './guides'
+import { convertGuide, pairPage } from './pairs'
 import { toolById, tools } from './tools'
 
 export interface Meta {
@@ -11,7 +13,8 @@ export interface Meta {
 const site = 'ATA: Anything to Anything'
 
 const fixed: Record<string, Meta> = {
-  home: { title: `${site}. Free PDF tools that run in your browser`, description: 'Merge, split, compress, convert, edit and sign PDFs for free. There is no upload and no account: every tool runs in your browser and your files stay on your device.' },
+  home: { title: `${site}. Free file converter and PDF tools`, description: 'Convert pictures, documents, video, music, books and data between more than 100 formats, and merge, edit or sign PDFs. Free, with no upload: files stay on your device.' },
+  convert: { title: 'Convert any file: free, in your browser | ATA', description: `HEIC to JPG, MP4 to MP3, PDF to Word, EPUB to PDF and many more. ${formats.length} kinds of file, best quality, no account and no upload.` },
   workflows: { title: 'Workflows: run several PDF tools at once | ATA', description: 'Chain PDF tools such as merge, page numbers and compress into one workflow, then drop files on it whenever you need it.' },
   help: { title: 'Questions and answers | ATA', description: 'Where your files go, size limits, using ATA offline, and why converted files can look different.' },
   security: { title: 'How your files are handled | ATA', description: 'ATA opens, changes and saves your files inside your own browser tab. See what is kept, what is not, and how to check it yourself.' },
@@ -22,12 +25,17 @@ const fixed: Record<string, Meta> = {
   me: { title: 'My ATA', description: 'Your name, workflows and recent jobs, kept in this browser only.', hidden: true },
 }
 
-export const pageRoutes = [...Object.keys(fixed), ...tools.map((t) => t.id)]
+export const pageRoutes = [...Object.keys(fixed), ...tools.map((t) => t.id), ...pairOf.keys()]
 
 export function metaFor(route: string): Meta {
   const tool = toolById.get(route)
   if (tool?.preview) return { title: `${tool.name} (preview) | ATA`, description: `${tool.blurb} ${tool.hint ?? ''}`.trim(), hidden: true }
   if (tool) return { title: `${tool.name}: free, in your browser | ATA`, description: `${tool.blurb} Free, with no account and no upload. Your file stays on your device.` }
+  const pair = pairOf.get(route)
+  if (pair) {
+    const { name, blurb } = pairPage(...pair)
+    return { title: `${name} converter: free, no upload | ATA`, description: `${blurb.split('. ')[0]}. Free, with no account and no upload. Your files stay on your device.` }
+  }
   if (route.startsWith('run-')) return { title: 'Run a workflow | ATA', description: fixed.workflows.description, hidden: true }
   return fixed[route] ?? { title: 'Page not found | ATA', description: 'This page does not exist.', hidden: true }
 }
@@ -35,17 +43,18 @@ export function metaFor(route: string): Meta {
 /** Facts about the page for search engines, matching what the page itself says. */
 export function factsFor(route: string, url: string) {
   const tool = toolById.get(route)
-  if (route !== 'home' && !tool) return null
+  const pair = pairOf.get(route)
+  if (!['home', 'convert'].includes(route) && !tool && !pair) return null
   const app = {
     '@type': 'WebApplication',
-    name: tool ? `ATA ${tool.name}` : site,
+    name: tool ? `ATA ${tool.name}` : pair ? `ATA ${pairPage(...pair).name}` : route === 'convert' ? 'ATA Convert' : site,
     url,
     description: metaFor(route).description,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   }
-  const asked = tool && guides[tool.id]?.questions
+  const asked = tool ? guides[tool.id]?.questions : pair ? pairPage(...pair).questions : route === 'convert' ? convertGuide.questions : null
   return {
     '@context': 'https://schema.org',
     '@graph': [app, ...(asked ? [{ '@type': 'FAQPage', mainEntity: asked.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }] : [])],

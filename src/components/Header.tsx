@@ -1,8 +1,11 @@
 import { ChevronDown, Menu, Search, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { categories, tools, toolById } from '../data/tools'
+import { formats } from '../data/formats'
+import { topPairs } from '../data/pairs'
 import { useRoute } from '../lib/router'
 import { profile } from '../lib/store'
+import { PairLink } from './ConvertPick'
 import { Dialog } from './Dialog'
 import { Link } from './Link'
 import { Logo } from './Logo'
@@ -63,8 +66,8 @@ export function Header({ onFind }: { onFind: () => void }) {
               {toolById.get(id)!.name}
             </Link>
           ))}
-          {menu('convert', 'Convert PDF')}
-          {menu('all', 'All tools')}
+          {menu('convert', 'Convert')}
+          {menu('all', 'PDF tools')}
         </nav>
         <div className="header-end">
           <button className="finder-btn" onClick={onFind}>
@@ -82,7 +85,16 @@ export function Header({ onFind }: { onFind: () => void }) {
         </div>
       </div>
       {open === 'convert' && (
-        <div className="mega mega-small">
+        <div className="mega mega-convert">
+          <section className="mega-pairs">
+            <Link to="convert" className="mega-any" onClick={close}>
+              <b className="display">Convert any file</b>
+              <span>{formats.length} kinds of file, in and out</span>
+            </Link>
+            <div className="pairs">
+              {topPairs.map((slug) => <PairLink key={slug} slug={slug} onClick={close} />)}
+            </div>
+          </section>
           <Group id="to-pdf" onPick={close} />
           <Group id="from-pdf" onPick={close} />
         </div>
@@ -97,6 +109,7 @@ export function Header({ onFind }: { onFind: () => void }) {
       {open === 'drawer' && (
         <Dialog title="Menu" onClose={close} className="drawer">
           <div className="drawer-links">
+            <Link to="convert" onClick={close}>Convert any file</Link>
             <Link to="workflows" onClick={close}>Workflows</Link>
             <Link to="me" onClick={close}>{name || 'My ATA'}</Link>
             <Link to="pricing" onClick={close}>Pricing</Link>

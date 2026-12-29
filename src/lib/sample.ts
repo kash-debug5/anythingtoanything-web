@@ -176,3 +176,6 @@ export async function sampleFiles(toolId: string, kind: FileKind): Promise<File[
   if (toolId === 'compare-pdf' || toolId === 'merge-pdf') return [await pdf(await reportPdf(), 'Spring report.pdf'), await pdf(await reportPdf(true), 'Spring report revised.pdf')]
   return [await pdf(await reportPdf(), 'Spring report.pdf')]
 }
+
+/** A practice photo for the Convert screen. */
+export const samplePhoto = () => new Promise<File>((yes) => photo().toBlob((b) => yes(new File([b!], 'spring meadow.png', { type: 'image/png' })), 'image/png'))

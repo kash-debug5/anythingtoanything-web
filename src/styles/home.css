@@ -600,3 +600,66 @@
     font-size: 17px;
   }
 }
+
+/* The two big words open the list of formats. */
+button.cv-word {
+  font: inherit;
+  color: inherit;
+  background: none;
+  text-align: inherit;
+}
+button.cv-word:disabled {
+  cursor: default;
+}
+.cv-word .cv-big {
+  font-size: calc(clamp(56px, 9.2vw, 156px) * var(--long, 1));
+}
+.fs-label {
+  font: 800 22px var(--display) !important;
+}
+@media (max-width: 760px) {
+  .cv-word .cv-big {
+    font-size: calc(clamp(40px, 13.4vw, 72px) * var(--long, 1));
+  }
+}
+
+/* Conversions, each a slip of paper that is half one colour and half the other. */
+.popular {
+  padding-top: var(--s8);
+}
+.popular h2 {
+  font-size: clamp(28px, 3.4vw, 44px);
+  font-stretch: 112%;
+}
+.pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+.pair {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 4px;
+  background: linear-gradient(100deg, var(--from) 48%, var(--to) 52%);
+  background-size: 180% 100%;
+  background-position: 50% 0;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-position 0.45s var(--ease);
+}
+.pair-all {
+  background: var(--ink);
+  color: #fff;
+}
+@media (hover: hover) {
+  .pair:not(.pair-all):hover {
+    background-position: 100% 0;
+  }
+  .pair-all:hover {
+    background: var(--pen);
+  }
+}

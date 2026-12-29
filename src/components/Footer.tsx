@@ -1,8 +1,8 @@
 import { Link } from './Link'
 
 const columns: [string, [string, string][]][] = [
-  ['Product', [['home', 'All tools'], ['workflows', 'Workflows'], ['pricing', 'Pricing'], ['me', 'My ATA']]],
-  ['Popular', [['merge-pdf', 'Merge PDF'], ['compress-pdf', 'Compress PDF'], ['pdf-to-word', 'PDF to Word'], ['sign-pdf', 'Sign PDF']]],
+  ['Product', [['convert', 'Convert any file'], ['home', 'All tools'], ['workflows', 'Workflows'], ['pricing', 'Pricing'], ['me', 'My ATA']]],
+  ['Popular', [['heic-to-jpg', 'HEIC to JPG'], ['mp4-to-mp3', 'MP4 to MP3'], ['merge-pdf', 'Merge PDF'], ['compress-pdf', 'Compress PDF'], ['pdf-to-word', 'PDF to Word']]],
   ['Help', [['help', 'Questions and answers'], ['security', 'How files are handled'], ['about', 'About ATA']]],
   ['Legal', [['privacy', 'Privacy'], ['terms', 'Terms']]],
 ]

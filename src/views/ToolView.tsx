@@ -14,6 +14,7 @@ import { StageCanvas } from '../components/workspaces/StageCanvas'
 import { StagePanel } from '../components/workspaces/StagePanel'
 import { useStage } from '../components/workspaces/useStage'
 import { acceptAttr, defaultOptions, kindName, kindOf, type Tool } from '../data/tools'
+import { isolate } from '../lib/convert/isolate'
 import { useWindowDrop } from '../lib/drop'
 import { explain, runTool } from '../lib/engine'
 import { count, uid } from '../lib/format'
@@ -98,8 +99,10 @@ export function ToolView({ tool, run }: { tool: Tool; run?: (job: Job, progress:
 
   // Files chosen on the home page, or passed on by the previous tool.
   useEffect(() => {
-    const files = takeFiles()
+    const { files, options: chosen, go } = takeFiles()
     if (files.length) add(files)
+    if (chosen) setOptions((o) => ({ ...o, ...chosen }))
+    if (go) setGoing(true)
     const mine = open.current
     return () => {
       runId.current++
@@ -151,6 +154,12 @@ export function ToolView({ tool, run }: { tool: Tool; run?: (job: Job, progress:
     const floor = new Promise((r) => setTimeout(r, 650))
     try {
       const progress: Progress = (fraction, label) => id === runId.current && setPhase({ at: 'busy', fraction, label })
+      // Office files need a page that is isolated. The first page of a first visit is not.
+      if (/^(word|excel|powerpoint|html)$/.test(tool.accept) && !self.crossOriginIsolated) {
+        progress(0, 'Getting ready. The page will load again by itself')
+        await isolate({ route: tool.id, files: items.map((i) => i.file), options })
+        if (id !== runId.current) return
+      }
       const result = await (run ?? ((j, p) => runTool(tool.id, j, p)))(job, progress)
       await floor
       if (id !== runId.current) return
@@ -163,6 +172,14 @@ export function ToolView({ tool, run }: { tool: Tool; run?: (job: Job, progress:
       setPhase({ at: 'edit' })
     }
   }
+
+  // A job that was waiting for the page to load again goes on once its files are open.
+  const [going, setGoing] = useState(false)
+  useEffect(() => {
+    if (!going || blocked !== null || phase.at !== 'edit' || !items.length) return
+    setGoing(false)
+    void start()
+  }, [going, blocked, items.length])
 
   const picker = (
     <input
@@ -195,7 +212,14 @@ export function ToolView({ tool, run }: { tool: Tool; run?: (job: Job, progress:
     </div>
   )
 
-  if (phase.at === 'busy') return <Busy tool={tool} item={items[0]} fraction={phase.fraction} label={phase.label} />
+  if (phase.at === 'busy') {
+    const cancel = async () => {
+      runId.current++
+      setPhase({ at: 'edit' })
+      ;(await import('../lib/convert/engines')).cancelAll()
+    }
+    return <Busy tool={tool} item={items[0]} fraction={phase.fraction} label={phase.label} onCancel={/^(word|excel|powerpoint|html)$/.test(tool.accept) ? cancel : undefined} />
+  }
   if (phase.at === 'done') return <ResultScreen tool={tool} result={phase.result} onBack={() => setPhase({ at: 'edit' })} onReset={reset} />
 
   if (!items.length) {

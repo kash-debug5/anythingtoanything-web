@@ -2,22 +2,32 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import type { Tool } from '../data/tools'
 import type { Item } from '../types'
 import { thumbnail } from '../lib/pdfjs'
+import { previewOf } from '../lib/preview'
+import { stockFor } from '../data/stocks'
 import { stockStyle } from './ToolCard'
 
 /** The file's first page passes through the seam and comes out on the tool's paper. */
-export function Busy({ tool, item, fraction, label }: { tool: Tool; item?: Item; fraction: number; label?: string }) {
+export function Busy({ tool, item, sheet: source, fraction, label, onCancel }: { tool: Tool; item?: Item; sheet?: { file: File; format: string | null }; fraction: number; label?: string; onCancel?: () => void }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
-    if (!item || item.state !== 'ready') return
-    if (item.kind === 'image') {
-      const url = URL.createObjectURL(item.file)
-      setSrc(url)
-      return () => URL.revokeObjectURL(url)
+    if (!source) return
+    let live = true
+    previewOf(source.file, source.format).then((u) => live && u && setSrc(u))
+    return () => {
+      live = false
     }
-    if (item.kind === 'pdf') thumbnail(item, 0).then(setSrc, () => {})
+  }, [source?.file])
+  useEffect(() => {
+    if (!item || item.state !== 'ready') return
+    let live = true
+    const made = item.kind === 'pdf' ? thumbnail(item, 0) : previewOf(item.file)
+    made.then((u) => live && u && setSrc(u), () => {})
+    return () => {
+      live = false
+    }
   }, [item])
   const percent = Math.round(fraction * 100)
-  const sheet = src ? <img src={src} alt="" /> : <span className="paper" />
+  const sheet = src ? <img src={src} alt="" /> : <span className="paper" style={source?.format ? ({ '--sheet': stockFor(source.format) } as CSSProperties) : undefined} />
   return (
     <section className="busy" style={{ ...stockStyle(tool), '--done': fraction } as CSSProperties}>
       <div className="busy-feed" aria-hidden="true">
@@ -33,6 +43,11 @@ export function Busy({ tool, item, fraction, label }: { tool: Tool; item?: Item;
         <p role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={tool.busy}>
           <b>{percent}%</b> <span>{label}</span>
         </p>
+        {onCancel && (
+          <button className="btn btn-quiet busy-stop" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
     </section>
   )

@@ -5,6 +5,8 @@ import { Writer, embedDataUrl, savePdf, toCanvas } from './core'
 import { paper } from './images'
 import { htmlToBlocks, setBlocks, type Block } from './layout'
 
+/* Light ways to make a PDF, for browsers that cannot run the Office engine. They keep the content, not the looks. */
+
 const pageSize = (o: Options): [number, number] => {
   const [w, h] = paper[String(o.size)]
   return o.orientation === 'landscape' ? [h, w] : [w, h]
@@ -26,7 +28,7 @@ const each =
     return { outputs }
   }
 
-export const wordToPdf = each(async (item) => {
+const word = each(async (item) => {
   const { default: mammoth } = await import('mammoth')
   const { value } = await mammoth.convertToHtml({ arrayBuffer: await item.file.arrayBuffer() }).catch(() => {
     throw new Error(`“${item.name}” is not a readable DOCX file. Older .doc files need to be saved as .docx first.`)
@@ -34,9 +36,9 @@ export const wordToPdf = each(async (item) => {
   return htmlToBlocks(value)
 }, 'has no text or images to convert.')
 
-export const htmlToPdf = each(async (item) => htmlToBlocks(await item.file.text()), 'has no readable text.')
+const html = each(async (item) => htmlToBlocks(await item.file.text()), 'has no readable text.')
 
-export const excelToPdf = each(async (item) => {
+const excel = each(async (item) => {
   const { default: readXlsx } = await import('read-excel-file/browser')
   const sheets = await readXlsx(item.file).catch(() => {
     throw new Error(`“${item.name}” is not a readable XLSX file.`)
@@ -57,7 +59,7 @@ const EMU = 12700
 const tag = (el: Element | Document, name: string) => [...el.getElementsByTagName(name)]
 const xml = (text: string) => new DOMParser().parseFromString(text, 'application/xml')
 
-export const powerpointToPdf: Engine = async ({ items }, progress) => {
+const powerpoint: Engine = async ({ items }, progress) => {
   const { default: JSZip } = await import('jszip')
   const outputs: Output[] = []
   for (const [n, item] of items.entries()) {
@@ -148,4 +150,13 @@ export const powerpointToPdf: Engine = async ({ items }, progress) => {
     outputs.push(await savePdf(doc, `${stem(item.name)}.pdf`))
   }
   return { outputs }
+}
+
+export const light = { word, html, excel, powerpoint }
+
+/** The tools use the same converter as the Convert screen. It falls back to the light ways by itself. */
+export const toPdf: Engine = async ({ items, options }, progress) => {
+  const [{ convertAll }, { identify }] = await Promise.all([import('../convert'), import('../convert/identify')])
+  const sources = await Promise.all(items.map(async (i) => ({ file: i.file, from: (await identify(i.file)) ?? 'txt' })))
+  return convertAll(sources, 'pdf', options, progress)
 }
