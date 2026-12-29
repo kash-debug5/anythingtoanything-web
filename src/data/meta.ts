@@ -18,7 +18,7 @@ const fixed: Record<string, Meta> = {
   workflows: { title: 'Workflows: run several PDF tools at once | ATA', description: 'Chain PDF tools such as merge, page numbers and compress into one workflow, then drop files on it whenever you need it.' },
   help: { title: 'Questions and answers | ATA', description: 'Where your files go, size limits, using ATA offline, and why converted files can look different.' },
   security: { title: 'How your files are handled | ATA', description: 'ATA opens, changes and saves your files inside your own browser tab. See what is kept, what is not, and how to check it yourself.' },
-  about: { title: 'About ATA: Anything to Anything', description: 'ATA is a set of small tools for everyday paperwork: joining, splitting, shrinking, converting, marking up and signing files.' },
+  about: { title: 'About ATA: Anything to Anything', description: 'ATA converts nearly any kind of file into another in your browser, and has small tools for joining, splitting, marking up and signing PDFs.' },
   pricing: { title: 'Pricing: free | ATA', description: 'Every tool in ATA is free. There are no paid plans, no trial, no account and no watermark on your files.' },
   privacy: { title: 'Privacy | ATA', description: 'Your files stay on your device. See what your browser remembers, how to delete it, and what the web host can see.' },
   terms: { title: 'Terms | ATA', description: 'What you can expect from ATA, and what to check before you rely on a file it made.' },

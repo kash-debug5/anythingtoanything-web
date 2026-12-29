@@ -5,6 +5,7 @@
 | Page | What it holds |
 | --- | --- |
 | `/` | The converter, category pills, the tool grid, three ways to work, how files are handled |
+| `/convert/`, `/heic-to-jpg/` and others like it | Drop any file, then pick what it should become. The named pages start with a pair chosen |
 | `/<tool>/` | File button and sample, then the guide: three steps, answers, related tools |
 | Workspace | Replaces the tool page once a file is open. Thumbnails left, options right, action at the foot |
 | Result | Large download button, then tools that can take the result on |
@@ -22,12 +23,17 @@ Categories: Organize, Optimize, Convert to PDF, Convert from PDF, Edit, Security
 
 `select -> arrange / set options -> processing -> result -> continue to another tool`
 
-Four workspaces cover every tool:
+Five workspaces cover everything:
 
 1. **Files**: one card per file, sortable (merge, compress, rotate, convert)
 2. **Pages**: one card per page, selectable or sortable (split, remove, extract, organize)
 3. **Stage**: one large page to place things on (edit, sign, redact, crop, forms)
 4. **Compare**: two documents side by side
+5. **Convert**: any mix of files left, target formats right. The formats are paper tabs in groups: the likely ones first,
+   the rest under their kind. Only targets that every chosen file can reach are shown
+
+Under the tabs, one sentence says what happens to the quality. Above the button, one line gives the size of a first-time
+download. Both must match what the code does.
 
 ## Concept
 

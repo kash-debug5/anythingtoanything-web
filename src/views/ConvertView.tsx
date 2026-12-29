@@ -61,7 +61,7 @@ export function ConvertView({ pair }: { pair?: [from: string, to: string] }) {
   const main = froms.find((f) => f && f !== to) ?? froms[0] ?? null
   const fields = useMemo(() => {
     const seen = new Set<string>()
-    return froms.flatMap((f) => (f && f !== to ? optionsFor(f, to) : [])).filter((f) => !seen.has(f.key) && seen.add(f.key) && (f.key !== 'combine' || entries.length > 1))
+    return froms.flatMap((f) => (f && f !== to ? optionsFor(f, to) : [])).filter((f) => !seen.has(f.key) && seen.add(f.key) && (f.key !== 'combine' || (entries.length > 1 && froms.every((x) => formatById.get(x ?? '')?.group === 'image'))))
   }, [froms, to, entries.length])
   const options = useMemo(() => ({ ...startOptions(fields), ...Object.fromEntries(Object.entries(changed).filter(([k]) => fields.some((f) => f.key === k))) }), [fields, changed])
   /** The likeliest few. The rest are one press away. */

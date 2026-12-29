@@ -81,6 +81,7 @@ export async function check(file: File, from: string): Promise<void> {
     if (locked(b)) throw new Error(`“${file.name}” is protected with a password. Open it in the app it was made with, save it without the password, then try again.`)
     if (!whole(b)) throw new Error(cut(file))
     const parts = [...(oleParts(b)?.keys() ?? [])]
+    if (parts.includes('PersistentStorage Directory')) throw new Error(`“${file.name}” was saved by PowerPoint 95, which ATA cannot read. Open it in a newer PowerPoint, save it as PPTX, then convert that file here.`)
     if (!parts.some((p) => /^(WordDocument|Workbook|Book|PowerPoint Document|PP40)$/i.test(p))) throw new Error(`“${file.name}” is damaged, or it is not the type its name says.`)
     return
   }

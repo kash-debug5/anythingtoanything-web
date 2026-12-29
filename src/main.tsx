@@ -9,7 +9,7 @@ import './styles/shell.css'
 import './styles/home.css'
 import './styles/tool.css'
 import './styles/pages.css'
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App, isConvert, loadConvertView, loadToolView } from './App'
 import { toolById } from './data/tools'
@@ -23,9 +23,22 @@ if (routeFrom(location.pathname) === 'home' && toolById.has(old)) location.repla
 
 const route = routeFrom(location.pathname, location.search)
 const root = document.getElementById('root')!
+
+/** Carries out a press that came before the page could act on it. */
+function Early() {
+  useEffect(() => {
+    const page = window as { ataEarly?: EventListener; ataPressed?: HTMLElement | null }
+    if (page.ataEarly) removeEventListener('click', page.ataEarly, true)
+    const pressed = page.ataPressed
+    page.ataEarly = page.ataPressed = undefined
+    if (pressed?.isConnected) pressed.click()
+  }, [])
+  return null
+}
 const app = (
   <StrictMode>
     <App />
+    <Early />
   </StrictMode>
 )
 

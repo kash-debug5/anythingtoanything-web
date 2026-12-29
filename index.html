@@ -10,6 +10,10 @@
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- A button pressed before the scripts are ready is pressed again once they are. See main.tsx. -->
+    <script>
+      addEventListener('click', (window.ataEarly = (e) => (window.ataPressed = e.target.closest?.('button'))), true)
+    </script>
   </head>
   <body>
     <noscript><p style="margin: 0; padding: 16px 24px; font: 18px sans-serif; background: #ffdb57">The tools need JavaScript, because your browser does all the work. Turn it on to use them.</p></noscript>

@@ -62,7 +62,7 @@ export const articles: Record<string, { title: string; stock: string; updated?: 
   privacy: {
     title: 'Privacy',
     stock: 'var(--lilac)',
-    updated: '28 December 2026',
+    updated: '29 December 2026',
     parts: [
       ['The short version', 'Your files stay on your device. ATA has no accounts, no ads, no analytics and no server that receives your documents.'],
       ['Your files', 'When you choose a file, your browser opens it and does the work in this tab. The file, its text and its passwords are not sent to ATA or to anyone else. [How files are handled](security) explains this and shows how to check it.'],
